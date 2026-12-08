@@ -26,14 +26,45 @@ npm run dev
 
 Abre **http://127.0.0.1:5173** o **http://localhost:5173**. En desarrollo, la API admite ambas direcciones en el puerto y protocolo de `APP_ORIGIN`; en producción exige el origen exacto configurado. Mantén la misma dirección al navegar, ya que cada una tiene sus propias cookies de sesión. Pulsa Ctrl+C en la terminal para parar ambos procesos.
 
-- `/`: página de inicio, navegación y reto diario. Al iniciar sesión o registrarte vuelves aquí.
+- `/`: página de inicio, navegación y reto diario. Al iniciar sesión o registrarte vuelves aquí, salvo si accediste desde un ejercicio: en ese caso vuelves a la práctica.
 - `/ejercicios`: catálogo público con búsqueda por nombre o ID, filtro de dificultad y consulta de enunciados y ejemplos dentro de LeetBattle. La búsqueda ignora tildes y mayúsculas; los filtros se conservan en la URL al recargar.
+- `/ejercicios/:id`: pantalla de práctica con enunciado, editor Java 21 y borrador por ejercicio y cuenta en este navegador. Con sesión permite enviar «¡Hola mundo!», consultar el veredicto y recuperar los últimos veinte envíos al recargar. Los otros ocho ejercicios permiten preparar el código; su evaluación se habilitará al completar sus pruebas privadas.
 - `/clasificacion`: clasificación pública por puntos, con búsqueda por alias, filtro de rango, ordenación por puntos, envíos, correctos o usuario y páginas de 20 jugadores. Conserva los filtros en la URL. Con sesión permite consultar jugadores del mismo rango y ver el puesto global y el progreso al siguiente rango. La pestaña Amigos queda indicada como Próximamente.
 - `/iniciar-sesion`: acceso con usuario o correo y contraseña.
 - `/registro`: creación de cuenta con usuario, correo y contraseña repetida.
 - `/cuenta`: muestra el alias y permite cerrar la sesión. Se recupera también al recargar.
 
-El avatar de la cabecera compartida por Inicio, Ejercicios y Clasificación abre un menú con el alias, el correo, acceso a la cuenta existente mediante «Perfil» y «Cerrar sesión». El cierre invalida la sesión de servidor y vuelve al acceso; si falla, el menú muestra el error y permite reintentar. Se puede cerrar con Escape, al pulsar fuera o al salir con Tab, y recorrer sus opciones con las flechas. Sin sesión, ofrece acceso y registro. Los duelos muestran un aviso de próxima disponibilidad; el envío de soluciones queda pendiente. «Entrar a competir» lleva al acceso cuando no hay sesión.
+El avatar de la cabecera compartida por Inicio, Ejercicios, Práctica y Clasificación abre un menú con el alias, el correo, acceso a la cuenta existente mediante «Perfil» y «Cerrar sesión». El cierre invalida la sesión de servidor y vuelve al acceso; si falla, el menú muestra el error y permite reintentar. Se puede cerrar con Escape, al pulsar fuera o al salir con Tab, y recorrer sus opciones con las flechas. Sin sesión, ofrece acceso y registro. Los duelos muestran un aviso de próxima disponibilidad. «Entrar a competir» lleva al acceso cuando no hay sesión.
+
+### Resolver y evaluar el primer ejercicio
+
+Aplica las migraciones, incluida `008_practica_envios.sql`, con el comando de preparación anterior. Construye el entorno de Java una vez, con Docker Desktop en modo Linux:
+
+```powershell
+npm run judge:build
+```
+
+Con la web y PostgreSQL arrancados, abre otra terminal **en el equipo anfitrión**, desde la raíz del proyecto:
+
+```powershell
+npm run judge
+```
+
+Este worker necesita Node, las dependencias de `npm install`, Docker CLI y acceso al PostgreSQL local del `.env`. Se usa también cuando la web y la API están en Docker Compose: el worker se ejecuta en el anfitrión para que Docker pueda montar el JAR temporal. No se monta el socket de Docker en la API ni en el código del jugador. Mantén esta terminal abierta; Ctrl+C detiene el juez cuando acaba el envío actual. No ejecutes el worker mediante `docker compose exec backend`.
+
+En Inicio pulsa «Aceptar reto» y después «Resolver ejercicio», o abre su enunciado desde el catálogo. Puedes leer y escribir sin cuenta. «Iniciar sesión para enviar» vuelve al ejercicio después del acceso o registro y recupera el borrador de invitado si la cuenta no tiene uno propio. La solución debe tener una clase `Main`, sin declaración de paquete, y usar entrada y salida estándar.
+
+El editor incluye resaltado Java, números de línea, cierre de delimitadores, indentación automática, búsqueda y sustitución. Tab añade sangría a una línea o bloque seleccionado y Mayús+Tab la quita. Ctrl+Z deshace, Ctrl+Y o Ctrl+Mayús+Z rehace, Ctrl+/ comenta líneas, Alt+↑/↓ las mueve y Mayús+Alt+↑/↓ las duplica. Mayús+Alt+F reindenta la selección; Ctrl+F busca, Ctrl+H abre la sustitución, Ctrl+S guarda el borrador y Ctrl+Enter envía. El borrador también se guarda automáticamente al escribir. Para salir con el teclado pulsa Esc y después Tab. La selección con ratón se resalta también sobre la línea activa en ambos temas.
+
+Al escribir aparecen sugerencias de palabras Java y nombres usados en el documento. Ctrl+Espacio las abre manualmente y Enter o Tab acepta la seleccionada. Incluye plantillas `for`, `fori`, `foreach`, `sout`, `sysout`, `if`, `ifelse`, `while`, `main`, `psvm` y `trycatch`. También puedes escribir el nombre exacto de una plantilla y pulsar Tab inmediatamente. Tab recorre los campos y Mayús+Tab retrocede; el índice del `for` se edita en sus tres apariciones a la vez. No se sugieren plantillas dentro de comentarios ni cadenas. Estas ayudas son locales: no hay un servidor de lenguaje Java que resuelva tipos o diagnostique errores antes de enviar. En la pantalla está disponible «Atajos y plantillas Java».
+
+La barra «Distribución» permite situar el editor a la izquierda o derecha, o apilar los paneles. Las asas de sus cabeceras permiten arrastrar un panel hasta el otro para intercambiarlos; también se pueden pulsar con ratón, teclado o pantalla táctil. El separador permite ajustar el ancho entre el 30 % y el 70 %, usar las flechas, Inicio y Fin, o equilibrarlo con doble clic. «Restablecer» recupera la distribución inicial. El orden, modo y ancho se guardan por cuenta en este navegador para todos los ejercicios. Cambiarlos conserva el código, la selección y el historial de deshacer del editor. En móvil se apilan respetando el orden elegido.
+
+La API guarda cada envío como `pendiente` y devuelve su ID con HTTP 202. El worker procesa la cola por orden de llegada y conserva en PostgreSQL el veredicto, mensaje, diagnósticos de compilación y fecha de evaluación. Un bloqueo asesor impide iniciar dos workers sobre la misma base; si se interrumpe uno, el siguiente retoma el envío pendiente. Sin worker activo, los envíos siguen guardados en cola. Solo se admite un envío pendiente de práctica por usuario y diez peticiones de envío por minuto y dirección IP.
+
+Cada compilación y cada prueba usan contenedores temporales con usuario sin privilegios, sin red, raíz de solo lectura y límites de CPU, procesos, memoria y salida. El compilador dispone de 12 segundos; cada ejecución de 2 segundos y 256 MiB de memoria de contenedor (heap Java de 128 MiB). El código admite hasta 32 KiB. No se envían al navegador las entradas privadas, las salidas de ejecución ni el código de otros jugadores. Se toleran saltos CRLF y espacios finales, pero se rechazan diferencias en el contenido. Los contenedores y artefactos temporales se eliminan al terminar.
+
+«¡Hola mundo!» se comprueba con los seis valores válidos de entrada, incluido cero. Los demás problemas permanecen con `evaluacion_habilitada = false` hasta que se revisen sus pruebas. Los envíos de práctica actualizan los contadores del catálogo y la clasificación; no otorgan puntos de competición. Los rangos y puntos mantienen sus reglas actuales.
 
 La migración `003_inicio_reto_diario.sql` incorpora una adaptación del ejercicio «¡Hola mundo!», número 116 de ¡Acepta el reto!, con el ejemplo público y los cinco casos restantes para cubrir todos los valores de entrada válidos. Se indica su origen sin enlaces externos: toda la navegación de Inicio se mantiene dentro de LeetBattle.
 
@@ -65,7 +96,7 @@ Después de preparar la base de datos y sus migraciones:
 docker compose --profile app up --build
 ```
 
-La web usa la misma dirección, **http://127.0.0.1:5173**. El código se monta como volumen para actualizarlo durante el desarrollo. No ejecutes esta alternativa y `npm run dev` a la vez: usan los mismos puertos. Si cambias las dependencias, reconstruye las imágenes y ejecuta `docker compose run --rm --no-deps backend npm ci` para actualizar el volumen de dependencias; los datos PostgreSQL están en un volumen separado.
+La web usa la misma dirección, **http://127.0.0.1:5173**. El código se monta como volumen para actualizarlo durante el desarrollo; Vite comprueba los cambios por sondeo para detectar también los realizados desde Windows. No ejecutes esta alternativa y `npm run dev` a la vez: usan los mismos puertos. Si cambias las dependencias, reconstruye las imágenes y ejecuta `docker compose run --rm --no-deps backend npm ci` para actualizar el volumen de dependencias; los datos PostgreSQL están en un volumen separado. Para evaluar soluciones, mantén además `npm run judge` activo en el anfitrión, como se explica arriba.
 
 ## Cómo está organizada
 
@@ -79,10 +110,12 @@ backend/
   src/auth/         Rutas, validación y hashes de contraseñas
   src/ejercicios/   Listado, estadísticas, detalle y reto diario; solo ejemplos públicos
   src/clasificacion/ Puestos globales, rangos, filtros, ordenación y paginación
+  src/envios/        Envíos autenticados, validación e historial privado
   src/app.js        Express, cookies, sesiones y protección de peticiones
   src/config.js     Variables privadas del servidor
   test/             Pruebas de integración con PostgreSQL
 db/migraciones/     Esquema versionado, sesiones, ejercicios y rangos
+judge/              Worker de cola PostgreSQL y evaluación Java aislada en Docker
 docs/diseno/        Mockups de inicio, ejercicios, clasificación, acceso y registro
 tests/e2e/          Pruebas de navegador
 ```
@@ -98,6 +131,9 @@ El navegador envía JSON a `/api/auth`. En desarrollo Vite redirige esas peticio
 | GET | `/api/ejercicios/reto-diario` | Consultar el último reto publicado y sus ejemplos públicos |
 | GET | `/api/ejercicios` | Listar ejercicios y sus contadores de envíos y aceptados |
 | GET | `/api/ejercicios/:id` | Consultar enunciado, entrada, salida y ejemplos públicos |
+| POST | `/api/envios` | Con sesión: guardar `{ ejercicio_id, lenguaje: "java", codigo }` como pendiente y devolver su ID |
+| GET | `/api/envios?ejercicio_id=:id` | Con sesión: últimos veinte envíos propios de práctica, sin publicar el código |
+| GET | `/api/envios/:id` | Con sesión: consultar el resultado de un envío propio |
 | GET | `/api/clasificacion` | Clasificación; parámetros `ambito` (`global`, `mi-rango`), `rango`, `q`, `orden` (`puntos`, `envios`, `correctos`, `usuario`), `direccion` (`asc`, `desc`) y `pagina` |
 
 Inter, Space Grotesk y JetBrains Mono se instalan con Fontsource y se sirven desde la aplicación. Las utilidades Tailwind se vinculan a las variables CSS de `AGENTS.md`. Referencias técnicas: [Vite](https://vite.dev/guide/), [Tailwind con Vite](https://tailwindcss.com/docs/installation/using-vite) y [sesiones de Express](https://expressjs.com/en/resources/middleware/session/).
@@ -109,10 +145,11 @@ Con PostgreSQL arrancado y las migraciones aplicadas:
 ```powershell
 npm test
 npm run build
+npm run test:judge
 npm run test:e2e
 ```
 
-Las pruebas de API usan PostgreSQL real dentro de una transacción que se revierte al terminar. Puedes apuntarlas a otra base migrada con `TEST_DATABASE_URL`. Las pruebas de navegador levantan la aplicación si hace falta, crean un usuario con un nombre aleatorio y eliminan exclusivamente ese usuario y sus sesiones al terminar. En Windows usan Edge; en otros sistemas instala Chromium con `npx playwright install chromium` o elige un navegador mediante `PLAYWRIGHT_BROWSER_CHANNEL`.
+Las pruebas de API usan PostgreSQL real dentro de una transacción que se revierte al terminar. Puedes apuntarlas a otra base migrada con `TEST_DATABASE_URL`. `test:judge` necesita Docker y la imagen Java construida. Para `test:e2e` mantén el worker de `npm run judge` activo: incluye envíos reales. Las pruebas de navegador levantan la web si hace falta, crean usuarios con nombres aleatorios y eliminan exclusivamente sus envíos, cuentas y sesiones al terminar. En Windows usan Edge; en otros sistemas instala Chromium con `npx playwright install chromium` o elige un navegador mediante `PLAYWRIGHT_BROWSER_CHANNEL`.
 
 Se comprueban registro, errores, acceso por alias y correo, cookie, recarga, cierre de sesión, validación del servidor y límite de intentos. En navegador se verifican fuentes cargadas, colores calculados, temas, móvil, texto al 200 %, contraseñas y teclado. Las capturas se guardan en `test-results/` (ignorado por Git).
 
@@ -121,6 +158,8 @@ Las pruebas del reto diario verifican los seis valores de entrada del ejercicio,
 Las pruebas del catálogo comprueban la carga de los nueve ejercicios y sus ejemplos, los contadores reales, la privacidad del detalle y la validación del ID. En navegador cubren búsqueda sin tildes, filtros conservados al recargar, navegación con teclado, apertura de cada enunciado, retorno del foco, errores con reintento y catálogo vacío. También verifican fuentes cargadas, colores de ambos temas, tamaños entre 375 y 1440 píxeles y texto al 200 %.
 
 Las pruebas de clasificación comprueban puntos, empates, rangos, contadores reales, búsqueda literal, paginación y privacidad, y que las rutas de solicitudes ya no están disponibles. En navegador prueban el puesto y el progreso con una cuenta temporal, la vista de mi rango, el aviso de Amigos pendiente, los filtros persistentes, errores y estados vacíos, teclado, fuentes, temas, móvil y texto al 200 %. Las cuentas temporales se eliminan al terminar.
+
+Las pruebas de práctica verifican sesión, validación del código, cola persistente, duplicados, privacidad, ejercicios pendientes y recuperación de resultados. El juez comprueba soluciones correctas, una que solo supera el ejemplo, compilación, ejecución, bucle infinito, recuperación y aislamiento. En navegador se verifican acceso desde el catálogo y reto, retorno tras autenticarse, borradores, fuentes, ambos temas, móvil, texto al 200 %, teclado, errores y un envío incorrecto corregido hasta obtener aceptación con historial tras recargar.
 
 ## Compilación para despliegue
 

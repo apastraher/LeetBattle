@@ -26,3 +26,9 @@ export const auth = {
   register: (values) => request('register', values),
   logout: () => request('logout', {}),
 };
+
+// Solo se permite volver a una ruta local de práctica conocida.
+export function authDestination(search) {
+  const destination = new URLSearchParams(search).get('volver') || '';
+  return /^\/ejercicios\/[1-9]\d{0,18}$/.test(destination) ? destination : '/';
+}

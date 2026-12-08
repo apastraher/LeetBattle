@@ -7,8 +7,9 @@ import { existsSync } from 'node:fs';
 import { createAuthRouter } from './auth/router.js';
 import { createEjerciciosRouter } from './ejercicios/router.js';
 import { createClasificacionRouter } from './clasificacion/router.js';
+import { createEnviosRouter } from './envios/router.js';
 
-export function createApp({ pool, sessionSecret, production = false, origin, authLimit }) {
+export function createApp({ pool, sessionSecret, production = false, origin, authLimit, submissionLimit }) {
   const app = express();
   const allowedOrigins = new Set([origin]);
   if (!production && origin) {
@@ -35,6 +36,8 @@ export function createApp({ pool, sessionSecret, production = false, origin, aut
     if (!req.is('application/json')) return res.status(415).json({ message: 'Envía los datos como JSON.' });
     next();
   });
+  // El código puede ocupar 32 KiB; JSON escapa saltos, comillas y tabuladores.
+  app.use('/api/envios', express.json({ limit: '256kb' }));
   app.use(express.json({ limit: '16kb' }));
   const store = new PgStore({ pool, tableName: 'sesiones', createTableIfMissing: false });
   app.use('/api', session({
@@ -45,6 +48,7 @@ export function createApp({ pool, sessionSecret, production = false, origin, aut
   app.use('/api/auth', createAuthRouter({ pool, production, limit: authLimit }));
   app.use('/api/ejercicios', createEjerciciosRouter({ pool }));
   app.use('/api/clasificacion', createClasificacionRouter({ pool }));
+  app.use('/api/envios', createEnviosRouter({ pool, limit: submissionLimit }));
   app.use('/api', (_req, res) => res.status(404).json({ message: 'Ruta no encontrada.' }));
 
   const frontendPath = fileURLToPath(new URL('../../frontend/dist/', import.meta.url));

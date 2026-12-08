@@ -40,7 +40,7 @@ export function createEjerciciosRouter({ pool }) {
     }
     const { rows } = await pool.query(`
       SELECT e.id, e.titulo, e.enunciado, e.dificultad, e.fuente, e.id_en_fuente,
-             e.descripcion_entrada, e.descripcion_salida,
+             e.descripcion_entrada, e.descripcion_salida, e.evaluacion_habilitada,
              COALESCE((
                SELECT json_agg(json_build_object('entrada', c.entrada, 'salida', c.salida_esperada) ORDER BY c.id)
                FROM public.casos_prueba c WHERE c.ejercicio_id = e.id AND c.es_ejemplo

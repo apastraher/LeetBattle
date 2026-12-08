@@ -24,7 +24,7 @@ test('inicio, reto real de PostgreSQL, ejemplos y navegación', async ({ page },
   await expect(dialog.getByRole('heading', { name: 'Entrada', exact: true })).toBeVisible();
   await expect(dialog.locator('pre').first()).toHaveText('3\n');
   await expect(dialog.locator('pre').last()).toHaveText('Hola mundo.\nHola mundo.\nHola mundo.\n');
-  await expect(dialog.getByRole('link')).toHaveCount(0);
+  await expect(dialog.getByRole('link', { name: 'Resolver ejercicio' })).toHaveAttribute('href', /\/ejercicios\/\d+$/);
   await expect(page.locator('a[href^="http"]')).toHaveCount(0);
   await page.screenshot({ path: testInfo.outputPath('reto-diario.png'), fullPage: true });
   await page.keyboard.press('Escape');

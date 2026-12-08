@@ -31,7 +31,7 @@ test('catálogo real, filtros persistentes, búsqueda sin tildes y ejemplos de c
     await expect(dialog.locator('pre').first()).not.toBeEmpty();
     await expect(dialog.locator('pre').last()).not.toBeEmpty();
     await expect(dialog.locator('.exercise-credit')).toContainText('¡Acepta el reto!');
-    await expect(dialog.getByRole('link')).toHaveCount(0);
+    await expect(dialog.getByRole('link', { name: 'Resolver ejercicio' })).toHaveAttribute('href', /\/ejercicios\/\d+$/);
     await page.keyboard.press('Escape');
     await expect(dialog).not.toBeVisible();
     await expect(trigger).toBeFocused();

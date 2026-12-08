@@ -10,7 +10,10 @@
     "build": "npm run build -w frontend",
     "start": "npm run start -w backend",
     "test": "npm run test -w backend",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "judge": "node judge/worker.js",
+    "judge:build": "docker build -t leetbattle-java:21 judge",
+    "test:judge": "node --test judge/test/*.test.js"
   },
   "devDependencies": {
     "@playwright/test": "^1.56.0",

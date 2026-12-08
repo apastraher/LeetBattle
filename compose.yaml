@@ -33,6 +33,8 @@ services:
     command: npm run dev -w frontend -- --host 0.0.0.0
     environment:
       API_PROXY_TARGET: http://backend:3000
+      # Los montajes de Docker Desktop en Windows no siempre emiten eventos.
+      CHOKIDAR_USEPOLLING: "true"
     ports:
       - "127.0.0.1:5173:5173"
     volumes:

@@ -1,5 +1,6 @@
 import { useId } from 'react';
-import ExerciseText from './ExerciseText.jsx';
+import { Link } from 'react-router-dom';
+import ExerciseStatement from './ExerciseStatement.jsx';
 
 export const difficulties = { facil: 'Fácil', media: 'Media', dificil: 'Difícil' };
 
@@ -18,15 +19,8 @@ export default function ExerciseDialog({ dialogRef, exercise, loading = false, e
         {loading ? <p role="status">Cargando enunciado…</p>
           : error ? <><p className="form-error" role="alert">{error}</p><button className="secondary-button" onClick={onRetry}>Volver a intentar</button></>
             : exercise && <>
-              <ExerciseText>{exercise.enunciado}</ExerciseText>
-              {exercise.descripcion_entrada && <><h3>Entrada</h3><ExerciseText>{exercise.descripcion_entrada}</ExerciseText></>}
-              {exercise.descripcion_salida && <><h3>Salida</h3><ExerciseText>{exercise.descripcion_salida}</ExerciseText></>}
-              {exercise.ejemplos.map((ejemplo, index) => <div className="exercise-example" key={index}>
-                <div><h3>Entrada de ejemplo</h3><pre><code>{ejemplo.entrada}</code></pre></div>
-                <div><h3>Salida de ejemplo</h3><pre><code>{ejemplo.salida}</code></pre></div>
-              </div>)}
-              {exercise.fuente === 'aceptaelreto.com' && <p className="exercise-credit">Basado en el ejercicio {exercise.id_en_fuente} de ¡Acepta el reto!</p>}
-              <p className="exercise-note">La resolución y el envío de soluciones estarán disponibles próximamente.</p>
+              <ExerciseStatement exercise={exercise} />
+              <Link className="secondary-button exercise-start" to={`/ejercicios/${exercise.id}`}>Resolver ejercicio <span aria-hidden="true">→</span></Link>
             </>}
       </div>
     </dialog>

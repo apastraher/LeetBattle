@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { auth } from '../api/auth.js';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { auth, authDestination } from '../api/auth.js';
 import Field from '../components/Field.jsx';
 
 export default function AuthPage({ register = false, onAuthenticated }) {
@@ -10,6 +10,9 @@ export default function AuthPage({ register = false, onAuthenticated }) {
   const alertRef = useRef(null);
   const recoveryRef = useRef(null);
   const navigate = useNavigate();
+  const { search } = useLocation();
+  const destination = authDestination(search);
+  const returnQuery = destination === '/' ? '' : `?volver=${encodeURIComponent(destination)}`;
 
   useEffect(() => { document.title = `${register ? 'Registro' : 'Iniciar sesión'} · LeetBattle`; }, [register]);
 
@@ -31,7 +34,7 @@ export default function AuthPage({ register = false, onAuthenticated }) {
       await (register ? auth.register(values) : auth.login(values));
       const { user } = await auth.me();
       onAuthenticated(user);
-      navigate('/', { replace: true });
+      navigate(destination, { replace: true });
     } catch (error) {
       setErrors(error.fields || {});
       setMessage(error.message);
@@ -62,7 +65,7 @@ export default function AuthPage({ register = false, onAuthenticated }) {
             {busy ? (register ? 'Creando cuenta…' : 'Iniciando sesión…') : (register ? 'Regístrate' : 'Iniciar sesión')}
           </button>
           <p className="auth-switch">{register ? '¿Ya tienes cuenta?' : '¿Aún no tienes cuenta?'}{' '}
-            <Link className="text-link" to={register ? '/iniciar-sesion' : '/registro'}>{register ? 'Inicia sesión' : 'Regístrate'}</Link>
+            <Link className="text-link" to={`${register ? '/iniciar-sesion' : '/registro'}${returnQuery}`}>{register ? 'Inicia sesión' : 'Regístrate'}</Link>
           </p>
         </div>
       </form>
