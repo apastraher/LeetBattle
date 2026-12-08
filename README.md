@@ -24,7 +24,7 @@ npm install
 npm run dev
 ```
 
-Abre **http://127.0.0.1:5173**. Usa esa dirección para mantener el mismo origen entre el navegador, Vite y la API. Pulsa Ctrl+C en la terminal para parar ambos procesos.
+Abre **http://127.0.0.1:5173** o **http://localhost:5173**. En desarrollo, la API admite ambas direcciones en el puerto y protocolo de `APP_ORIGIN`; en producción exige el origen exacto configurado. Mantén la misma dirección al navegar, ya que cada una tiene sus propias cookies de sesión. Pulsa Ctrl+C en la terminal para parar ambos procesos.
 
 - `/`: página de inicio, navegación y reto diario. Al iniciar sesión o registrarte vuelves aquí.
 - `/ejercicios`: catálogo público con búsqueda por nombre o ID, filtro de dificultad y consulta de enunciados y ejemplos dentro de LeetBattle. La búsqueda ignora tildes y mayúsculas; los filtros se conservan en la URL al recargar.

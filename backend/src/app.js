@@ -9,6 +9,15 @@ import { createEjerciciosRouter } from './ejercicios/router.js';
 
 export function createApp({ pool, sessionSecret, production = false, origin, authLimit }) {
   const app = express();
+  const allowedOrigins = new Set([origin]);
+  if (!production && origin) {
+    const localOrigin = new URL(origin);
+    // En desarrollo ambas direcciones de bucle local sirven la misma web.
+    if (['localhost', '127.0.0.1'].includes(localOrigin.hostname)) {
+      localOrigin.hostname = localOrigin.hostname === 'localhost' ? '127.0.0.1' : 'localhost';
+      allowedOrigins.add(localOrigin.origin);
+    }
+  }
   const PgStore = connectPgSimple(session);
   app.disable('x-powered-by');
   if (production) app.set('trust proxy', 1);
@@ -19,7 +28,7 @@ export function createApp({ pool, sessionSecret, production = false, origin, aut
   app.use('/api', (req, res, next) => {
     if (['GET', 'HEAD', 'OPTIONS'].includes(req.method)) return next();
     // Formularios ajenos no pueden enviar operaciones autenticadas.
-    if (req.get('sec-fetch-site') === 'cross-site' || (req.get('origin') && req.get('origin') !== origin)) {
+    if (req.get('sec-fetch-site') === 'cross-site' || (req.get('origin') && !allowedOrigins.has(req.get('origin')))) {
       return res.status(403).json({ message: 'Origen de la petición no permitido.' });
     }
     if (!req.is('application/json')) return res.status(415).json({ message: 'Envía los datos como JSON.' });
