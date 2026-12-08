@@ -23,6 +23,7 @@ async function request(path, body) {
 export const auth = {
   me: () => request('me'),
   login: (values) => request('login', values),
+  verifyTwoFactor: (values) => request('login/verify', values),
   register: (values) => request('register', values),
   logout: () => request('logout', {}),
 };

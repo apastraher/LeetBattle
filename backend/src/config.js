@@ -17,6 +17,7 @@ export const config = {
   host: process.env.HOST || '127.0.0.1',
   origin: process.env.APP_ORIGIN || (production ? 'http://localhost:3000' : 'http://127.0.0.1:5173'),
   sessionSecret: process.env.SESSION_SECRET || randomBytes(48).toString('hex'),
+  twoFactorAvailable: !!process.env.SESSION_SECRET && process.env.SESSION_SECRET.length >= 32,
   database: process.env.DATABASE_URL ? { connectionString: process.env.DATABASE_URL } : {
     host: process.env.DB_HOST || '127.0.0.1',
     port: Number(process.env.DB_PORT || 5432),

@@ -32,7 +32,7 @@ Abre **http://127.0.0.1:5173** o **http://localhost:5173**. En desarrollo, la AP
 - `/clasificacion`: clasificación pública por puntos, con búsqueda por alias, filtro de rango, ordenación por puntos, envíos, correctos o usuario y páginas de 20 jugadores. Conserva los filtros en la URL. Con sesión permite consultar jugadores del mismo rango y ver el puesto global y el progreso al siguiente rango. La pestaña Amigos queda indicada como Próximamente.
 - `/iniciar-sesion`: acceso con usuario o correo y contraseña.
 - `/registro`: creación de cuenta con usuario, correo y contraseña repetida.
-- `/cuenta`: muestra el alias y permite cerrar la sesión. Se recupera también al recargar.
+- `/cuenta`: perfil completo con navegación lateral, edición de alias, nombre y biografía, rango y progreso. Las secciones Estadísticas, Seguridad y Editor se conservan en `?seccion=` al recargar.
 
 El avatar de la cabecera compartida por Inicio, Ejercicios, Práctica y Clasificación abre un menú con el alias, el correo, acceso a la cuenta existente mediante «Perfil» y «Cerrar sesión». El cierre invalida la sesión de servidor y vuelve al acceso; si falla, el menú muestra el error y permite reintentar. Se puede cerrar con Escape, al pulsar fuera o al salir con Tab, y recorrer sus opciones con las flechas. Sin sesión, ofrece acceso y registro. Los duelos muestran un aviso de próxima disponibilidad. «Entrar a competir» lleva al acceso cuando no hay sesión.
 
@@ -74,7 +74,7 @@ La migración `005_redaccion_enunciados.sql` revisa los nueve enunciados según 
 
 `retos_diarios` relaciona una fecha con un ejercicio. La API publica el último reto cuya fecha haya llegado en la zona `Europe/Madrid`, mantiene el anterior hasta la siguiente publicación y no devuelve los casos privados. Para programar otro reto, inserta su fecha y su `ejercicio_id` en esa tabla.
 
-La migración `006_clasificacion_amistades.sql` incorpora los rangos. El rango se deriva de `usuarios.puntuacion`: Bronce (0–1.499), Plata (1.500–2.999), Oro (3.000–4.999), Diamante (5.000–7.999) y Maestro (8.000 o más). Los puntos mínimos se mantienen en `rangos` y la API los entrega a la interfaz. El puesto global se calcula antes de filtrar; los empates en puntos comparten puesto y el orden entre ellos es estable por alias e ID. Los contadores proceden de `envios`; únicamente el veredicto `aceptado` cuenta como correcto. La clasificación solo publica ID, alias, puntuación, contadores, rango y puesto.
+La migración `006_clasificacion_amistades.sql` incorpora los rangos. El rango se deriva de `usuarios.puntuacion`: Bronce (0–1.499), Plata (1.500–2.999), Oro (3.000–4.999), Diamante (5.000–7.999) y Maestro (8.000 o más). Los puntos mínimos se mantienen en `rangos` y la API los entrega a la interfaz. El puesto global se calcula antes de filtrar; los empates en puntos comparten puesto y el orden entre ellos es estable por alias e ID. Los contadores proceden de `envios`; únicamente el veredicto `aceptado` cuenta como correcto. La clasificación publica ID, alias, puntuación, contadores, rango, puesto y la URL de la foto de perfil. La tabla muestra esa foto o las iniciales cuando no hay ninguna; si falla la carga, muestra el avatar predeterminado.
 
 La migración `007_retirar_solicitudes_amistad.sql` retira la tabla de solicitudes que había incorporado la migración 006. Se conserva el historial de migraciones aplicadas. El sistema de amigos queda pendiente; no hay gestión ni solicitudes de amistad en la aplicación.
 
@@ -82,11 +82,31 @@ Las insignias usan los diseños originales de `docs/diseno/rangos`, convertidos 
 
 No hay cuentas ni contraseñas de demostración precargadas: crea una cuenta desde Registro. El usuario utiliza entre 3 y 24 letras, números o guiones bajos, y la contraseña entre 8 y 128 caracteres. Los usuarios y correos son únicos sin distinguir mayúsculas. La recuperación por correo queda pendiente; su enlace informa de esa limitación.
 
-Para conservar las sesiones también al reiniciar la API, añade un `SESSION_SECRET` aleatorio y estable al `.env`. Sin esa variable se genera uno temporal en desarrollo. Puedes generar un valor con:
+Para conservar las sesiones también al reiniciar la API, añade un `SESSION_SECRET` aleatorio y estable al `.env`. Sin esa variable se genera uno temporal en desarrollo y no se permite activar dos pasos. Puedes generar un valor con:
 
 ```powershell
 node -e "console.log(require('node:crypto').randomBytes(48).toString('hex'))"
 ```
+
+### Perfil, seguridad y editor
+
+Aplica `009_perfil_usuario.sql` con `docker compose exec -T db sh /leetbattle/db/migrar.sh`. Añade datos opcionales del perfil, preferencias del editor y campos privados de seguridad. El nombre y la biografía solo aparecen en la cuenta propia; el correo se muestra como campo de solo lectura y el alias admite la misma validación y unicidad del registro.
+
+La foto se cambia desde Información personal → Cambiar foto, con vista previa, Guardar foto y Cancelar. Eliminar foto recupera el avatar inicial. Aplica también `010_foto_perfil.sql` con el mismo script de migraciones. Se admiten JPG, PNG y WebP de hasta 2 MiB y 16 megapíxeles, sin animación; el backend comprueba la firma y decodifica la imagen con [Sharp](https://sharp.pixelplumbing.com/api-constructor/), corrige la orientación y la convierte a WebP de 256 × 256 con recorte central, sin conservar metadatos. La foto se guarda en PostgreSQL junto con una versión que cambia en cada sustitución. La cabecera y el perfil se actualizan al guardarla y recuperan la imagen al iniciar sesión o recargar. La ruta del perfil sirve la foto propia con sesión. La clasificación permite ver las fotos de los jugadores sin iniciar sesión mediante una ruta pública por ID y versión; no publica correo, biografía ni datos de seguridad. Las URLs de fotos sustituidas o eliminadas dejan de servir imágenes. No se admiten URLs externas ni SVG. El límite de subida es de diez cambios por minuto y dirección IP. Si usas imágenes Docker existentes, reconstruye el backend y actualiza las dependencias del volumen tras incorporar Sharp, como se indica en la alternativa Docker.
+
+Las estadísticas se calculan sobre los envíos propios: número de intentos, soluciones aceptadas, ejercicios distintos resueltos, errores, desglose de veredictos y dificultad, y diez envíos recientes con acceso al ejercicio. La tasa de acierto excluye pendientes y errores internos del servicio. Los envíos repetidos aceptados cuentan como soluciones, pero el ejercicio solo cuenta una vez como resuelto. La práctica no concede puntos de competición.
+
+En Seguridad puedes cambiar la contraseña, cerrar otras sesiones y activar o desactivar dos pasos. Las operaciones sensibles exigen la contraseña actual y, con dos pasos activo, un código de verificación o recuperación. Cada cambio de seguridad incrementa una versión comprobada en todas las rutas de la API; las otras sesiones dejan de funcionar y la sesión actual se regenera.
+
+La autenticación usa códigos TOTP de seis dígitos con periodos de 30 segundos, según [RFC 6238](https://www.rfc-editor.org/rfc/rfc6238), y admite un periodo de margen a cada lado. En Perfil → Seguridad → Configurar dos pasos, tras verificar la contraseña actual se muestra un QR que puedes escanear desde la aplicación de autenticación del móvil. El backend lo genera localmente con `qrcode`, en PNG con margen blanco, a partir de una URI `otpauth://totp/` con el formato de [Google Authenticator](https://github.com/google/google-authenticator/wiki/Key-Uri-Format): cuenta LeetBattle/correo, emisor LeetBattle, algoritmo SHA1, seis dígitos y periodo de 30 segundos. No se envían la clave ni el QR a servicios externos.
+
+La opción «¿No puedes escanear el QR?» conserva la configuración mediante clave manual. El QR y la clave corresponden a la misma configuración temporal, que caduca en diez minutos y debe confirmarse con un código generado por el autenticador; escanear no activa por sí solo los dos pasos. Al cancelar, el servidor invalida la configuración y una nueva solicitud genera otra clave y otro QR. Se entregan ocho códigos de recuperación descargables una sola vez; cada uno se almacena como hash SHA-256 y solo puede utilizarse una vez. Los códigos TOTP consumidos tampoco pueden repetirse. Al iniciar sesión con dos pasos, la contraseña solo crea un desafío de cinco minutos; hasta completar `POST /api/auth/login/verify` no hay acceso a las rutas privadas. Las pruebas decodifican el PNG con `jsqr` (solo desarrollo) y completan la activación con la clave leída del QR.
+
+Las claves TOTP se cifran con AES-256-GCM usando una clave derivada de `SESSION_SECRET`. Configura un secreto estable de al menos 32 caracteres **antes de activar dos pasos**, consérvalo en los respaldos privados y no lo sustituyas con cuentas 2FA activas: perderlo impide descifrar sus autenticadores. Después de añadirlo al `.env`, recrea la API con `docker compose up -d backend` si usas Compose. El cambio inicial de una clave temporal a una persistente cierra las sesiones anteriores.
+
+En Editor puedes personalizar un espacio de trabajo real con un enunciado de ejemplo y un editor Java editable. Las tarjetas muestran cuatro distribuciones: editor a la derecha, izquierda, arriba (`stacked-left`) o abajo (`stacked`). Puedes arrastrar o pulsar las asas de las cabeceras para intercambiar los paneles y mover el separador para ajustar su ancho entre el 30 % y el 70 %; también funciona con las flechas del teclado. El deslizador de ancho y las tarjetas se mantienen sincronizados con la vista previa. Los controles laterales ajustan al momento la letra (12–24 px), sangría de 2/4/8 espacios, números de línea, ajuste de líneas largas y sugerencias al escribir. Se conserva el código y el historial de deshacer mientras cambias las opciones.
+
+Los ajustes de la vista previa solo se guardan al pulsar Guardar preferencias; no alteran la distribución local de la práctica ni los borradores. Descartar cambios recupera la configuración guardada y Restablecer valores prepara los valores iniciales para guardarlos. Las preferencias se conservan en PostgreSQL por cuenta y se recuperan al abrir un ejercicio desde cualquier navegador. Ctrl+Espacio sigue abriendo sugerencias cuando se desactiva su apertura automática. Los cambios de distribución hechos durante un ejercicio se guardan localmente como ajustes de trabajo; Restablecer vuelve a los valores del perfil. Guardar nuevos valores del perfil sustituye la distribución anterior al abrir otro ejercicio. Los duelos siguen pendientes y usarán esta misma configuración cuando se implementen.
 
 ### Alternativa: todo en Docker
 
@@ -111,6 +131,7 @@ backend/
   src/ejercicios/   Listado, estadísticas, detalle y reto diario; solo ejemplos públicos
   src/clasificacion/ Puestos globales, rangos, filtros, ordenación y paginación
   src/envios/        Envíos autenticados, validación e historial privado
+  src/perfil/        Datos personales, estadísticas, editor y seguridad de la cuenta
   src/app.js        Express, cookies, sesiones y protección de peticiones
   src/config.js     Variables privadas del servidor
   test/             Pruebas de integración con PostgreSQL
@@ -120,14 +141,26 @@ docs/diseno/        Mockups de inicio, ejercicios, clasificación, acceso y regi
 tests/e2e/          Pruebas de navegador
 ```
 
-El navegador envía JSON a `/api/auth`. En desarrollo Vite redirige esas peticiones a Express en el puerto 3000. Express valida los datos y consulta PostgreSQL con parámetros. El registro guarda un hash scrypt con salt aleatoria, nunca la contraseña original. El acceso crea una sesión en `sesiones` y devuelve una cookie `HttpOnly`, `SameSite=Lax`, con una duración de siete días. Al salir, se invalida la sesión en el servidor. No se guardan tokens de acceso en `localStorage`; solo la preferencia de tema.
+El navegador envía JSON a `/api`. En desarrollo Vite redirige esas peticiones a Express en el puerto 3000. Express valida los datos y consulta PostgreSQL con parámetros. El registro guarda un hash scrypt con salt aleatoria, nunca la contraseña original. El acceso crea una sesión en `sesiones` y devuelve una cookie `HttpOnly`, `SameSite=Lax`, con una duración de siete días. Al salir, se invalida la sesión en el servidor. No se guardan tokens de acceso ni secretos en `localStorage`; se utiliza para el tema, borradores y distribución local de paneles.
 
 | Método | Ruta | Función |
 |---|---|---|
 | POST | `/api/auth/register` | Crear usuario e iniciar sesión |
 | POST | `/api/auth/login` | Verificar credenciales y crear sesión |
+| POST | `/api/auth/login/verify` | Completar el acceso con `{ code }` cuando se requiere dos pasos |
 | GET | `/api/auth/me` | Recuperar el usuario autenticado |
 | POST | `/api/auth/logout` | Invalidar la sesión y borrar la cookie |
+| GET / POST | `/api/perfil` | Consultar o editar el perfil propio (`alias`, `nombre`, `biografia`) |
+| GET | `/api/perfil/avatar` | Recuperar la foto propia como WebP; 404 si no hay foto |
+| POST | `/api/perfil/avatar` | Guardar `{ image: "data:image/png;base64,…" }` (también JPEG/WebP) o eliminar con `{ image: null }` |
+| GET | `/api/perfil/estadisticas` | Estadísticas, veredictos, dificultades, rangos y actividad reciente propios |
+| POST | `/api/perfil/editor` | Guardar las preferencias del editor |
+| POST | `/api/perfil/password` | Cambiar contraseña con `currentPassword`, `password`, `confirmPassword` y `code` si hay 2FA |
+| POST | `/api/perfil/2fa/setup` | Crear configuración temporal con `currentPassword`; devuelve `secret` y `qrCode` (PNG en data URL) |
+| POST | `/api/perfil/2fa/enable` | Confirmar configuración con `code` y entregar códigos de recuperación |
+| POST | `/api/perfil/2fa/cancel` | Invalidar una configuración temporal sin activar dos pasos |
+| POST | `/api/perfil/2fa/disable` | Desactivar con `currentPassword` y `code` |
+| POST | `/api/perfil/sesiones/cerrar-otras` | Cerrar las otras sesiones con `currentPassword` y `code` si hay 2FA |
 | GET | `/api/ejercicios/reto-diario` | Consultar el último reto publicado y sus ejemplos públicos |
 | GET | `/api/ejercicios` | Listar ejercicios y sus contadores de envíos y aceptados |
 | GET | `/api/ejercicios/:id` | Consultar enunciado, entrada, salida y ejemplos públicos |
@@ -135,6 +168,7 @@ El navegador envía JSON a `/api/auth`. En desarrollo Vite redirige esas peticio
 | GET | `/api/envios?ejercicio_id=:id` | Con sesión: últimos veinte envíos propios de práctica, sin publicar el código |
 | GET | `/api/envios/:id` | Con sesión: consultar el resultado de un envío propio |
 | GET | `/api/clasificacion` | Clasificación; parámetros `ambito` (`global`, `mi-rango`), `rango`, `q`, `orden` (`puntos`, `envios`, `correctos`, `usuario`), `direccion` (`asc`, `desc`) y `pagina` |
+| GET | `/api/clasificacion/:id/avatar?v=:version` | Foto pública de un jugador; 404 si ya no existe esa versión |
 
 Inter, Space Grotesk y JetBrains Mono se instalan con Fontsource y se sirven desde la aplicación. Las utilidades Tailwind se vinculan a las variables CSS de `AGENTS.md`. Referencias técnicas: [Vite](https://vite.dev/guide/), [Tailwind con Vite](https://tailwindcss.com/docs/installation/using-vite) y [sesiones de Express](https://expressjs.com/en/resources/middleware/session/).
 

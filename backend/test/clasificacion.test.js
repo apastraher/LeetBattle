@@ -5,6 +5,7 @@ import pg from 'pg';
 import request from 'supertest';
 import { config } from '../src/config.js';
 import { createApp } from '../src/app.js';
+import sharp from 'sharp';
 
 if (config.production) throw new Error('Estas pruebas no se ejecutan en producción.');
 const pool = new pg.Client(process.env.TEST_DATABASE_URL ? { connectionString: process.env.TEST_DATABASE_URL } : config.database);
@@ -88,4 +89,37 @@ test('las rutas de solicitudes se han retirado', async () => {
   await agents[0].post('/api/amistades').send({ alias: users[1].alias }).expect(404);
   await agents[0].post('/api/amistades/1/aceptar').send({}).expect(404);
   await agents[0].delete('/api/amistades/1').send({}).expect(404);
+});
+
+test('la clasificación publica la foto de cada jugador, sin sesión ni datos privados', async () => {
+  const photo = await sharp({ create: { width: 40, height: 40, channels: 3, background: '#2563eb' } }).png().toBuffer();
+  await agents[0].post('/api/perfil/avatar').send({ image: `data:image/png;base64,${photo.toString('base64')}` }).expect(200);
+  const { body } = await request(app).get(`/api/clasificacion?q=${prefix}`).expect(200);
+  const player = body.usuarios.find((item) => item.id === users[0].id);
+  const withoutPhoto = body.usuarios.find((item) => item.id === users[1].id);
+  assert.match(player.avatarUrl, new RegExp(`^/api/clasificacion/${player.id}/avatar\\?v=`));
+  assert.equal(withoutPhoto.avatarUrl, null);
+  assert.doesNotMatch(JSON.stringify(body), /email|password|foto_perfil|foto_version|codigos_recuperacion|totp|preferencias_editor|biografia/);
+  const image = await request(app).get(player.avatarUrl).expect('Content-Type', /image\/webp/).expect(200);
+  assert.equal(image.headers['cache-control'], 'no-store');
+  assert.equal(image.headers['set-cookie'], undefined);
+  const saved = (await pool.query('SELECT foto_perfil FROM public.usuarios WHERE id = $1', [player.id])).rows[0];
+  assert.deepEqual(image.body, saved.foto_perfil);
+  const { body: logged } = await agents[0].get(`/api/clasificacion?q=${prefix}`).expect(200);
+  assert.equal(logged.yo.avatarUrl, player.avatarUrl);
+  await agents[1].get(player.avatarUrl).expect(200);
+  await request(app).get(`/api/clasificacion/${users[1].id}/avatar?v=${randomUUID()}`).expect(404);
+  for (const url of ['/api/clasificacion/0/avatar', '/api/clasificacion/no/avatar', '/api/clasificacion/9223372036854775808/avatar', `/api/clasificacion/${player.id}/avatar?v=invalid`, `/api/clasificacion/${player.id}/avatar?v[]=invalid`]) {
+    await request(app).get(url).expect(400);
+  }
+  await agents[0].post('/api/perfil/avatar').send({ image: `data:image/png;base64,${photo.toString('base64')}` }).expect(200);
+  await request(app).get(player.avatarUrl).expect(404);
+  const { body: updated } = await request(app).get(`/api/clasificacion?q=${prefix}`).expect(200);
+  const newUrl = updated.usuarios.find((item) => item.id === player.id).avatarUrl;
+  assert.notEqual(newUrl, player.avatarUrl);
+  await request(app).get(newUrl).expect(200);
+  await agents[0].post('/api/perfil/avatar').send({ image: null }).expect(200);
+  await request(app).get(newUrl).expect(404);
+  const { body: removed } = await request(app).get(`/api/clasificacion?q=${prefix}`).expect(200);
+  assert.equal(removed.usuarios.find((item) => item.id === player.id).avatarUrl, null);
 });

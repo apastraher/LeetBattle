@@ -40,7 +40,7 @@ export default function App() {
       <Route path="/clasificacion" element={<><RankingPage user={user} onLogout={() => { setUser(null); setSessionError(''); }} />{sessionError && <p className="home-session-error form-error" role="alert">{sessionError}</p>}</>} />
       <Route path="/iniciar-sesion" element={user ? <Navigate to={destination} replace /> : authScreen(<AuthPage key="login" onAuthenticated={(value) => { setSessionError(''); setUser(value); }} />)} />
       <Route path="/registro" element={user ? <Navigate to={destination} replace /> : authScreen(<AuthPage key="register" register onAuthenticated={(value) => { setSessionError(''); setUser(value); }} />)} />
-      <Route path="/cuenta" element={user ? authScreen(<AccountPage user={user} onLogout={() => setUser(null)} />) : <Navigate to="/iniciar-sesion" replace />} />
+      <Route path="/cuenta" element={user ? <AccountPage user={user} onUserChange={setUser} onLogout={() => setUser(null)} /> : <Navigate to="/iniciar-sesion" replace />} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );

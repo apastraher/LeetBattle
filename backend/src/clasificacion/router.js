@@ -1,9 +1,22 @@
 import { Router } from 'express';
 
 const orders = { puntos: 'puntuacion', envios: 'envios', correctos: 'correctos', usuario: 'lower(alias)' };
+const publicPlayer = ({ foto_version, ...player }) => ({ ...player,
+  avatarUrl: foto_version ? `/api/clasificacion/${player.id}/avatar?v=${foto_version}` : null });
 
 export function createClasificacionRouter({ pool }) {
   const router = Router();
+  router.get('/:id/avatar', async (req, res) => {
+    const { id } = req.params;
+    const version = req.query.v;
+    if (!/^[1-9]\d{0,18}$/.test(id) || BigInt(id) > 9223372036854775807n
+      || typeof version !== 'string' || !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(version)) {
+      return res.status(400).json({ message: 'La foto solicitada no es válida.' });
+    }
+    const { rows } = await pool.query('SELECT foto_perfil FROM public.usuarios WHERE id = $1 AND foto_version = $2', [id, version]);
+    if (!rows[0]?.foto_perfil) return res.status(404).json({ message: 'La foto ya no está disponible.' });
+    res.type('image/webp').send(rows[0].foto_perfil);
+  });
   router.get('/', async (req, res) => {
     const { ambito = 'global', rango = '', q = '', orden = 'puntos', direccion = 'desc', pagina = '1' } = req.query;
     if (Object.keys(req.query).some((key) => !['ambito', 'rango', 'q', 'orden', 'direccion', 'pagina'].includes(key))
@@ -27,7 +40,7 @@ export function createClasificacionRouter({ pool }) {
                count(*) FILTER (WHERE veredicto = 'aceptado')::integer AS correctos
         FROM public.envios GROUP BY usuario_id
       ), clasificacion AS (
-        SELECT u.id::text, u.alias, u.puntuacion,
+        SELECT u.id::text, u.alias, u.puntuacion, u.foto_version,
                coalesce(e.envios, 0) AS envios, coalesce(e.correctos, 0) AS correctos,
                r.id AS rango, (rank() OVER (ORDER BY u.puntuacion DESC))::integer AS puesto
         FROM public.usuarios u
@@ -49,7 +62,8 @@ export function createClasificacionRouter({ pool }) {
              (SELECT count(*)::integer FROM filtrada) AS total,
              (SELECT row_to_json(c) FROM clasificacion c WHERE id = $1) AS yo
     `, [req.session.userId || null, rango, q.trim(), ambito, (Number(pagina) - 1) * 20]);
-    res.json({ ...result, rangos, pagina: Number(pagina), paginas: Math.ceil(result.total / 20) });
+    res.json({ ...result, usuarios: result.usuarios.map(publicPlayer), yo: result.yo ? publicPlayer(result.yo) : null,
+      rangos, pagina: Number(pagina), paginas: Math.ceil(result.total / 20) });
   });
   return router;
 }

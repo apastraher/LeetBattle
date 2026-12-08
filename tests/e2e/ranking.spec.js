@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import pg from 'pg';
 import { config } from '../../backend/src/config.js';
+import { readFile } from 'node:fs/promises';
 
 const fixturePrefix = `tabla_${randomUUID().replaceAll('-', '').slice(0, 9)}`;
 const fixtureAliases = [`${fixturePrefix}_a`, `${fixturePrefix}_b`];
@@ -107,4 +108,34 @@ test('error de clasificación con reintento y carga vacía', async ({ page }) =>
   await page.route('**/api/clasificacion?**', (route) => route.fulfill({ json: { usuarios: [], rangos: [], total: 0, yo: null, pagina: 1, paginas: 0 } }));
   await page.goto('/clasificacion');
   await expect(page.getByRole('heading', { name: 'Todavía no hay jugadores' })).toBeVisible();
+});
+
+test('fotos de jugadores visibles sin sesión, sustitución, eliminación y avatar de reserva', async ({ page }) => {
+  const pool = new pg.Pool(config.database);
+  try {
+    const photo = await readFile(new URL('../../frontend/public/rangos/plata.webp', import.meta.url));
+    const version = randomUUID();
+    await pool.query('UPDATE public.usuarios SET foto_perfil = $2, foto_version = $3 WHERE alias = $1', [fixtureAliases[0], photo, version]);
+    await page.goto(`/clasificacion?q=${fixtureAliases[0]}`);
+    const avatar = page.locator('.ranking-player img');
+    await expect(avatar).toHaveAttribute('src', new RegExp(`/api/clasificacion/\\d+/avatar\\?v=${version}$`));
+    await expect.poll(() => avatar.evaluate((node) => node.complete && node.naturalWidth)).toBe(192);
+    expect((await page.request.get('/api/auth/me')).status()).toBe(401);
+    await page.reload();
+    await expect(avatar).toHaveAttribute('src', new RegExp(`v=${version}$`));
+    await page.route('**/api/clasificacion/*/avatar?**', (route) => route.fulfill({ status: 404 }));
+    await page.reload();
+    await expect(avatar).toHaveAttribute('src', '/avatar-default.svg');
+    await page.unroute('**/api/clasificacion/*/avatar?**');
+    const nextVersion = randomUUID();
+    await pool.query('UPDATE public.usuarios SET foto_version = $2 WHERE alias = $1', [fixtureAliases[0], nextVersion]);
+    await page.reload();
+    await expect(avatar).toHaveAttribute('src', new RegExp(`v=${nextVersion}$`));
+    await expect.poll(() => avatar.evaluate((node) => node.complete && node.naturalWidth)).toBe(192);
+    await pool.query('UPDATE public.usuarios SET foto_perfil = NULL, foto_version = NULL WHERE alias = $1', [fixtureAliases[0]]);
+    await page.reload();
+    await expect(page.locator('.ranking-table tbody tr')).toHaveCount(1);
+    await expect(avatar).toHaveCount(0);
+    await expect(page.locator('.ranking-avatar')).toHaveText(fixtureAliases[0].slice(0, 2).toLocaleUpperCase('es'));
+  } finally { await pool.end(); }
 });

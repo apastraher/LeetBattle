@@ -3,13 +3,20 @@ import { useEffect, useRef, useState } from 'react';
 const defaults = { side: 'right', stacked: false, editorWidth: 52.5 };
 const clamp = (value) => Math.min(70, Math.max(30, value));
 
-function readLayout(key) {
+export function layoutFromPreferences(preferences) {
+  return preferences ? { side: ['left', 'stacked-left'].includes(preferences.layout) ? 'left' : 'right',
+    stacked: preferences.layout.startsWith('stacked'), editorWidth: preferences.editorWidth } : defaults;
+}
+
+function readLayout(key, initial) {
   try {
-    const saved = JSON.parse(localStorage.getItem(key) ?? localStorage.getItem('leetbattle:practica:paneles:invitado'));
-    if (!saved) return defaults;
+    const saved = JSON.parse(localStorage.getItem(key));
+    if (!saved) return initial;
+    // Los valores nuevos de la cuenta sustituyen los ajustes de trabajo anteriores.
+    if (saved.defaultSignature !== JSON.stringify(initial) && (saved.defaultSignature || JSON.stringify(initial) !== JSON.stringify(defaults))) return initial;
     return { side: saved.side === 'left' ? 'left' : 'right', stacked: saved.stacked === true,
-      editorWidth: Number.isFinite(saved.editorWidth) ? clamp(saved.editorWidth) : defaults.editorWidth };
-  } catch { return defaults; }
+      editorWidth: Number.isFinite(saved.editorWidth) ? clamp(saved.editorWidth) : initial.editorWidth };
+  } catch { return initial; }
 }
 
 function LayoutIcon({ mode }) {
@@ -19,9 +26,13 @@ function LayoutIcon({ mode }) {
   </svg>;
 }
 
-export default function PracticePanels({ userId, renderStatement, renderSolution }) {
+export default function PracticePanels({ userId, preferences, layout: controlledLayout, onLayoutChange, hideControls = false, disabled = false, renderStatement, renderSolution }) {
   const storageKey = `leetbattle:practica:paneles:${userId || 'invitado'}`;
-  const [layout, setLayout] = useState(() => readLayout(storageKey));
+  const initial = layoutFromPreferences(preferences);
+  const defaultSignature = JSON.stringify(initial);
+  const [localLayout, setLocalLayout] = useState(() => controlledLayout ?? readLayout(storageKey, initial));
+  const layout = controlledLayout ?? localLayout;
+  const setLayout = onLayoutChange ?? setLocalLayout;
   const [saved, setSaved] = useState(true);
   const [dragging, setDragging] = useState(null);
   const [dropTarget, setDropTarget] = useState(null);
@@ -31,9 +42,10 @@ export default function PracticePanels({ userId, renderStatement, renderSolution
   const firstWidth = layout.side === 'left' ? layout.editorWidth : 100 - layout.editorWidth;
 
   useEffect(() => {
-    try { localStorage.setItem(storageKey, JSON.stringify(layout)); setSaved(true); }
+    if (controlledLayout) return;
+    try { localStorage.setItem(storageKey, JSON.stringify({ ...layout, defaultSignature })); setSaved(true); }
     catch { setSaved(false); }
-  }, [storageKey, layout]);
+  }, [storageKey, layout, defaultSignature, controlledLayout]);
 
   function swapPanels() {
     setLayout((value) => ({ ...value, side: value.side === 'left' ? 'right' : 'left' }));
@@ -47,7 +59,7 @@ export default function PracticePanels({ userId, renderStatement, renderSolution
     setResizing(false);
   }
   function handle(name) {
-    return <button type="button" className="panel-drag-handle" draggable aria-label={`Mover ${name === 'statement' ? 'enunciado' : 'editor'}`}
+    return <button type="button" className="panel-drag-handle" draggable={!disabled} disabled={disabled} aria-label={`Mover ${name === 'statement' ? 'enunciado' : 'editor'}`}
       title="Arrastra hasta el otro panel o pulsa para intercambiar posiciones" aria-describedby="panel-layout-help"
       onClick={swapPanels}
       onDragStart={(event) => {
@@ -62,12 +74,12 @@ export default function PracticePanels({ userId, renderStatement, renderSolution
   function panel(name, render) {
     return <div key={name} className={`practice-panel${dropTarget === name ? ' practice-panel-drop' : ''}`} data-panel={name}
       onDragOver={(event) => {
-        if (!dragging || dragging === name) return;
+        if (disabled || !dragging || dragging === name) return;
         event.preventDefault(); event.dataTransfer.dropEffect = 'move'; setDropTarget(name);
       }}
       onDragLeave={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setDropTarget(null); }}
       onDrop={(event) => {
-        if (!dragging) return;
+        if (disabled || !dragging) return;
         event.preventDefault();
         if (event.dataTransfer.getData('application/x-leetbattle-panel') === dragging && dragging !== name) swapPanels();
         setDragging(null); setDropTarget(null);
@@ -77,12 +89,12 @@ export default function PracticePanels({ userId, renderStatement, renderSolution
   }
   const statement = panel('statement', renderStatement);
   const solution = panel('solution', renderSolution);
-  const separator = <div key="separator" className="panel-separator" role="separator" tabIndex={0} aria-label="Ancho de los paneles"
+  const separator = <div key="separator" className="panel-separator" role="separator" tabIndex={disabled ? -1 : 0} aria-label="Ancho de los paneles" aria-disabled={disabled || undefined}
     aria-orientation="vertical" aria-valuemin={30} aria-valuemax={70} aria-valuenow={Math.round(firstWidth)}
     aria-valuetext={`${Math.round(layout.editorWidth)} % para el editor`} aria-controls="practice-panels"
     title="Arrastra para ajustar el ancho. Doble clic para equilibrar. Usa también las flechas."
     onPointerDown={(event) => {
-      if (event.button !== 0) return;
+      if (disabled || event.button !== 0) return;
       event.preventDefault();
       resizeBounds.current = grid.current.getBoundingClientRect();
       event.currentTarget.setPointerCapture(event.pointerId); setResizing(true);
@@ -92,27 +104,28 @@ export default function PracticePanels({ userId, renderStatement, renderSolution
       if (bounds) setFirstWidth(100 * (event.clientX - bounds.left) / bounds.width);
     }}
     onPointerUp={stopResize} onPointerCancel={stopResize} onLostPointerCapture={() => { resizeBounds.current = null; setResizing(false); }}
-    onDoubleClick={() => setFirstWidth(50)}
+    onDoubleClick={() => { if (!disabled) setFirstWidth(50); }}
     onKeyDown={(event) => {
+      if (disabled) return;
       const width = { ArrowLeft: firstWidth - 2, ArrowRight: firstWidth + 2, Home: 30, End: 70 }[event.key];
       if (width !== undefined) { event.preventDefault(); setFirstWidth(width); }
     }}><span aria-hidden="true" /></div>;
 
   return <>
-    <div className="practice-customization">
+    {hideControls ? <p id="panel-layout-help" className="editor-preview-help">Arrastra o pulsa las asas para mover los paneles. <span className="resize-help">Arrastra el separador para ajustar el ancho.</span></p> : <div className="practice-customization">
       <div className="layout-options" role="group" aria-label="Distribución de los paneles">
         <span>Distribución</span>
         {[['left', 'Editor a la izquierda'], ['right', 'Editor a la derecha'], ['stacked', 'Paneles apilados']].map(([mode, label]) => <button key={mode}
-          type="button" aria-label={label} title={label} aria-controls="practice-panels"
+          type="button" disabled={disabled} aria-label={label} title={label} aria-controls="practice-panels"
           aria-pressed={mode === 'stacked' ? layout.stacked : !layout.stacked && layout.side === mode}
           onClick={() => setLayout((value) => mode === 'stacked' ? { ...value, stacked: true } : { ...value, side: mode, stacked: false })}>
           <LayoutIcon mode={mode} />
         </button>)}
       </div>
       <p id="panel-layout-help">Arrastra o pulsa el asa para intercambiar los paneles. <span className="resize-help">Mueve el separador para ajustar el ancho.</span></p>
-      <button type="button" className="text-link layout-reset" onClick={() => setLayout(defaults)}>Restablecer</button>
+      <button type="button" disabled={disabled} className="text-link layout-reset" onClick={() => setLayout(initial)}>Restablecer</button>
       {!saved && <p className="layout-save-error" role="status">No se ha podido guardar la distribución en este navegador.</p>}
-    </div>
+    </div>}
     <div id="practice-panels" ref={grid} className="practice-layout" data-layout={layout.stacked ? 'stacked' : 'columns'}
       data-resizing={resizing || undefined} data-dragging={dragging || undefined}
       style={{ '--practice-first-size': `${firstWidth}fr`, '--practice-second-size': `${100 - firstWidth}fr` }}>

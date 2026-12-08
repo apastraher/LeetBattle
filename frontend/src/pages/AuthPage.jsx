@@ -7,6 +7,7 @@ export default function AuthPage({ register = false, onAuthenticated }) {
   const [errors, setErrors] = useState({});
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
+  const [twoFactor, setTwoFactor] = useState(false);
   const alertRef = useRef(null);
   const recoveryRef = useRef(null);
   const navigate = useNavigate();
@@ -31,7 +32,8 @@ export default function AuthPage({ register = false, onAuthenticated }) {
     }
     setBusy(true);
     try {
-      await (register ? auth.register(values) : auth.login(values));
+      const result = await (twoFactor ? auth.verifyTwoFactor(values) : register ? auth.register(values) : auth.login(values));
+      if (result.requiresTwoFactor) { setTwoFactor(true); return; }
       const { user } = await auth.me();
       onAuthenticated(user);
       navigate(destination, { replace: true });
@@ -44,10 +46,12 @@ export default function AuthPage({ register = false, onAuthenticated }) {
 
   return (
     <>
-      <h1>{register ? 'Crear cuenta' : 'Iniciar sesión'}</h1>
+      <h1>{twoFactor ? 'Verificación en dos pasos' : register ? 'Crear cuenta' : 'Iniciar sesión'}</h1>
       <form onSubmit={submit} className="auth-form" aria-busy={busy}>
         {message && <p ref={alertRef} className="form-error" role="alert" tabIndex={-1}>{message}</p>}
         <fieldset disabled={busy}>
+          {twoFactor ? <Field id="code" name="code" label="Código de verificación o recuperación" autoComplete="one-time-code" autoFocus required maxLength={32}
+            hint="Introduce los 6 dígitos de tu aplicación de autenticación o un código de recuperación sin usar." /> : <>
           {register && <Field id="alias" name="alias" label="Usuario" autoComplete="username" required minLength={3} maxLength={24}
             pattern="[a-zA-Z0-9_]{3,24}" title="Entre 3 y 24 letras, números o guiones bajos." placeholder="Tu alias" error={errors.alias} />}
           <Field id="email" name={register ? 'email' : 'identifier'} label={register ? 'Correo electrónico' : 'Usuario / Correo electrónico'}
@@ -58,15 +62,17 @@ export default function AuthPage({ register = false, onAuthenticated }) {
             hint={register ? 'Entre 8 y 128 caracteres.' : undefined} error={errors.password} />
           {register && <Field id="confirmPassword" name="confirmPassword" label="Repite la contraseña" type="password"
             autoComplete="new-password" required maxLength={128} placeholder="Repite tu contraseña" error={errors.confirmPassword} />}
+          </>}
         </fieldset>
-        {!register && <button className="text-link recovery-link" type="button" onClick={() => recoveryRef.current.showModal()}>¿Has olvidado tu contraseña?</button>}
+        {twoFactor ? <button className="text-link recovery-link" type="button" disabled={busy} onClick={() => { setTwoFactor(false); setMessage(''); }}>Volver al inicio de sesión</button>
+          : !register && <button className="text-link recovery-link" type="button" onClick={() => recoveryRef.current.showModal()}>¿Has olvidado tu contraseña?</button>}
         <div className={`form-actions ${register ? 'register-actions' : ''}`}>
           <button className="primary-button bg-lb-accion text-lb-sobre-accion" type="submit" disabled={busy}>
-            {busy ? (register ? 'Creando cuenta…' : 'Iniciando sesión…') : (register ? 'Regístrate' : 'Iniciar sesión')}
+            {busy ? 'Comprobando…' : twoFactor ? 'Verificar y entrar' : register ? 'Regístrate' : 'Iniciar sesión'}
           </button>
-          <p className="auth-switch">{register ? '¿Ya tienes cuenta?' : '¿Aún no tienes cuenta?'}{' '}
+          {!twoFactor && <p className="auth-switch">{register ? '¿Ya tienes cuenta?' : '¿Aún no tienes cuenta?'}{' '}
             <Link className="text-link" to={`${register ? '/iniciar-sesion' : '/registro'}${returnQuery}`}>{register ? 'Inicia sesión' : 'Regístrate'}</Link>
-          </p>
+          </p>}
         </div>
       </form>
       {!register && <dialog ref={recoveryRef} className="recovery-dialog" aria-labelledby="recovery-title"

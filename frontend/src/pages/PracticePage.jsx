@@ -8,6 +8,7 @@ import { getExercise } from '../api/ejercicios.js';
 import { getSubmissions, sendSubmission } from '../api/envios.js';
 import PracticePanels from '../components/PracticePanels.jsx';
 import EditorHelp from '../components/EditorHelp.jsx';
+import { editorDefaults, profileRequest } from '../api/perfil.js';
 
 const JavaEditor = lazy(() => import('../components/JavaEditor.jsx'));
 const initialCode = `import java.util.Scanner;
@@ -34,6 +35,8 @@ function PracticeWorkspace({ exercise, user }) {
   const [historyError, setHistoryError] = useState('');
   const [submissions, setSubmissions] = useState([]);
   const [historyLoading, setHistoryLoading] = useState(!!user);
+  const [preferences, setPreferences] = useState(user ? null : editorDefaults);
+  const [preferencesError, setPreferencesError] = useState('');
   const [attempt, setAttempt] = useState(0);
   const [selectedId, setSelectedId] = useState(null);
   const sending = useRef(null);
@@ -42,6 +45,14 @@ function PracticeWorkspace({ exercise, user }) {
   const returnQuery = `?volver=${encodeURIComponent(`/ejercicios/${exercise.id}`)}`;
 
   useEffect(() => () => sending.current?.abort(), []);
+  useEffect(() => {
+    if (!user) return;
+    const controller = new AbortController();
+    setPreferencesError('');
+    profileRequest('', undefined, controller.signal).then(({ profile }) => setPreferences(profile.editor))
+      .catch((err) => { if (!controller.signal.aborted) setPreferencesError(err.message); });
+    return () => controller.abort();
+  }, [user?.id, attempt]);
   useEffect(() => {
     if (!user) return;
     const controller = new AbortController();
@@ -89,8 +100,10 @@ function PracticeWorkspace({ exercise, user }) {
   const pending = submissions.some((item) => item.veredicto === 'pendiente');
   const selected = submissions.find((item) => item.id === selectedId) || submissions[0];
 
+  if (!preferences) return <div className="workspace-panel catalog-message">{preferencesError ? <><p className="form-error" role="alert">{preferencesError}</p><button className="secondary-button" onClick={() => setAttempt((value) => value + 1)}>Cargar preferencias de nuevo</button></> : <p role="status">Cargando tus preferencias del editor…</p>}</div>;
+
   return <>
-    <PracticePanels userId={user?.id} renderStatement={(handle) => (
+    <PracticePanels userId={user?.id} preferences={preferences} renderStatement={(handle) => (
       <section className="workspace-panel statement-panel" aria-labelledby="statement-title">
         <div className="workspace-panel-heading"><div className="panel-title">{handle}<h2 id="statement-title">Enunciado</h2></div><span>Ejercicio #{exercise.id}</span></div>
         <div className="statement-body"><ExerciseStatement exercise={exercise} /></div>
@@ -101,7 +114,7 @@ function PracticeWorkspace({ exercise, user }) {
           <div className="workspace-panel-heading"><div className="panel-title">{handle}<h2 id="solution-title">Tu solución</h2></div><span className="editor-language">Java 21</span></div>
           <div className="editor-filebar"><span>Main.java</span><span>{saved ? 'Borrador en este navegador' : 'Borrador sin guardar'}</span></div>
           <Suspense fallback={<p className="catalog-message" role="status">Cargando editor…</p>}>
-            <JavaEditor initialValue={draft.code} onChange={changeCode} onSubmit={submit} />
+            <JavaEditor initialValue={draft.code} onChange={changeCode} onSubmit={submit} preferences={preferences} />
           </Suspense>
           <form onSubmit={submit} className="editor-actions" aria-busy={busy}>
             <p id="editor-help">Tab añade sangría o completa una sugerencia. Para salir del editor, pulsa Esc y después Tab. Usa la clase <code>Main</code> y la entrada y salida estándar.</p>

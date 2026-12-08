@@ -8,8 +8,9 @@ import { createAuthRouter } from './auth/router.js';
 import { createEjerciciosRouter } from './ejercicios/router.js';
 import { createClasificacionRouter } from './clasificacion/router.js';
 import { createEnviosRouter } from './envios/router.js';
+import { createPerfilRouter } from './perfil/router.js';
 
-export function createApp({ pool, sessionSecret, production = false, origin, authLimit, submissionLimit }) {
+export function createApp({ pool, sessionSecret, twoFactorAvailable = true, production = false, origin, authLimit, submissionLimit, avatarLimit }) {
   const app = express();
   const allowedOrigins = new Set([origin]);
   if (!production && origin) {
@@ -38,6 +39,8 @@ export function createApp({ pool, sessionSecret, production = false, origin, aut
   });
   // El código puede ocupar 32 KiB; JSON escapa saltos, comillas y tabuladores.
   app.use('/api/envios', express.json({ limit: '256kb' }));
+  // La foto se envía en base64, con un límite específico sin ampliar los formularios.
+  app.use('/api/perfil/avatar', express.json({ limit: '3mb' }));
   app.use(express.json({ limit: '16kb' }));
   const store = new PgStore({ pool, tableName: 'sesiones', createTableIfMissing: false });
   app.use('/api', session({
@@ -45,7 +48,18 @@ export function createApp({ pool, sessionSecret, production = false, origin, aut
     resave: false, saveUninitialized: false,
     cookie: { httpOnly: true, sameSite: 'lax', secure: production, maxAge: 7 * 24 * 60 * 60 * 1000, path: '/' },
   }));
-  app.use('/api/auth', createAuthRouter({ pool, production, limit: authLimit }));
+  app.use('/api', async (req, res, next) => {
+    if (!req.session.userId) return next();
+    const user = (await pool.query('SELECT version_seguridad FROM public.usuarios WHERE id = $1', [req.session.userId])).rows[0];
+    if (!user || user.version_seguridad !== (req.session.securityVersion ?? 0)) {
+      await new Promise((resolve, reject) => req.session.regenerate((err) => err ? reject(err) : resolve()));
+      if (['/auth/login', '/auth/register', '/auth/logout'].includes(req.path)) return next();
+      return res.status(401).json({ message: 'La sesión ha caducado. Inicia sesión de nuevo.' });
+    }
+    next();
+  });
+  app.use('/api/auth', createAuthRouter({ pool, sessionSecret, production, limit: authLimit }));
+  app.use('/api/perfil', createPerfilRouter({ pool, sessionSecret, twoFactorAvailable, limit: authLimit, avatarLimit }));
   app.use('/api/ejercicios', createEjerciciosRouter({ pool }));
   app.use('/api/clasificacion', createClasificacionRouter({ pool }));
   app.use('/api/envios', createEnviosRouter({ pool, limit: submissionLimit }));

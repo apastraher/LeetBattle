@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import SiteLayout from '../components/SiteLayout.jsx';
 import RankBadge, { RankIcon } from '../components/RankBadge.jsx';
 import { rankingRequest } from '../api/clasificacion.js';
+import UserAvatar from '../components/UserAvatar.jsx';
 
 const number = new Intl.NumberFormat('es-ES');
 const scopes = { global: 'Global', amigos: 'Amigos', 'mi-rango': 'Mi rango' };
@@ -106,7 +107,7 @@ export default function RankingPage({ user, onLogout }) {
                       <table className="catalog-table ranking-table"><caption className="sr-only">Clasificación de jugadores. El puesto siempre corresponde a los puntos en la clasificación global.</caption>
                         <thead><tr><th scope="col">Puesto</th>{['usuario', 'puntos', 'envios', 'correctos'].map((value) => <th key={value} scope="col" aria-sort={order === value ? direction === 'asc' ? 'ascending' : 'descending' : 'none'}><button onClick={() => sort(value)}>{orders[value]}<span aria-hidden="true">{order === value ? direction === 'asc' ? '↑' : '↓' : '↕'}</span></button></th>)}<th scope="col">Rango</th></tr></thead>
                         <tbody>{data.usuarios.map((player) => <tr key={player.id} className={player.id === String(user?.id) ? 'ranking-self' : undefined}>
-                          <td className="ranking-position">#{number.format(player.puesto)}</td><th scope="row"><span className="ranking-player"><span className="ranking-avatar" aria-hidden="true">{player.alias.slice(0, 2).toLocaleUpperCase('es')}</span><span>{player.alias}</span>{player.id === String(user?.id) && <small>Tú</small>}</span></th>
+                          <td className="ranking-position">#{number.format(player.puesto)}</td><th scope="row"><span className="ranking-player">{player.avatarUrl ? <UserAvatar user={player} className="ranking-avatar" size={36} alt="" /> : <span className="ranking-avatar" aria-hidden="true">{player.alias.slice(0, 2).toLocaleUpperCase('es')}</span>}<span>{player.alias}</span>{player.id === String(user?.id) && <small>Tú</small>}</span></th>
                           <td className="ranking-points">{number.format(player.puntuacion)}</td><td>{number.format(player.envios)}</td><td>{number.format(player.correctos)}</td><td><RankBadge rank={player.rango} name={ranks.find((item) => item.id === player.rango)?.nombre} /></td>
                         </tr>)}</tbody>
                       </table>

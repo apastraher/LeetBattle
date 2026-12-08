@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { auth } from '../api/auth.js';
+import UserAvatar from './UserAvatar.jsx';
 
 function MenuIcon({ logout = false }) {
   return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -81,8 +82,7 @@ export default function ProfileMenu({ user, onLogout }) {
             setOpen(true);
           }
         }}>
-        <img className="profile-avatar" src="/avatar-default.svg" width="48" height="48"
-          alt={user ? `Avatar de ${user.alias}` : 'Avatar de usuario predeterminado'} />
+        <UserAvatar user={user} />
       </button>
       {open && <div className="profile-dropdown">
         <div className="profile-identity">

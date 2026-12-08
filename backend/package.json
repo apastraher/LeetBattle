@@ -15,7 +15,12 @@
     "express-rate-limit": "^8.2.1",
     "express-session": "^1.18.2",
     "helmet": "^8.1.0",
-    "pg": "^8.16.3"
+    "pg": "^8.16.3",
+    "qrcode": "^1.5.4",
+    "sharp": "^0.35.6"
   },
-  "devDependencies": { "supertest": "^7.1.4" }
+  "devDependencies": {
+    "jsqr": "^1.4.0",
+    "supertest": "^7.1.4"
+  }
 }
