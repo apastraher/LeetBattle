@@ -60,3 +60,51 @@ test('informa cuando todavía no hay ningún reto publicado', async () => {
     assert.match(response.body.message, /no hay un reto diario publicado/);
   } finally { await pool.query('ROLLBACK TO SAVEPOINT sin_reto'); }
 });
+
+test('el catálogo contiene los nueve ejercicios del diseño con enunciados y ejemplos públicos', async () => {
+  const { rows } = await pool.query(`
+    SELECT e.id, e.id_en_fuente, e.descripcion_entrada, e.descripcion_salida,
+           (SELECT count(*)::integer FROM public.casos_prueba c WHERE c.ejercicio_id = e.id AND c.es_ejemplo) AS ejemplos
+    FROM public.ejercicios e
+    WHERE e.fuente = 'aceptaelreto.com' AND e.id_en_fuente IN ('100', '104', '105', '106', '111', '113', '116', '121', '125')
+  `);
+  assert.equal(rows.length, 9);
+  for (const row of rows) {
+    assert.ok(row.descripcion_entrada);
+    assert.ok(row.descripcion_salida);
+    assert.ok(row.ejemplos > 0);
+  }
+});
+
+test('el listado cuenta envíos reales y aceptados sin exponer códigos ni casos de prueba', async () => {
+  await pool.query('SAVEPOINT catalogo');
+  try {
+    const { rows: [exercise] } = await pool.query(`INSERT INTO public.ejercicios (titulo, enunciado, dificultad)
+      VALUES ('Ejercicio de estadísticas', 'Enunciado para las estadísticas.', 'media') RETURNING id`);
+    const { rows: [user] } = await pool.query(`INSERT INTO public.usuarios (alias, email, password_hash)
+      VALUES ('prueba_catalogo_api', 'prueba_catalogo_api@example.test', 'hash-no-utilizado') RETURNING id`);
+    await pool.query(`INSERT INTO public.envios (usuario_id, ejercicio_id, codigo, lenguaje, veredicto)
+      VALUES ($1, $2, 'codigo-privado', 'java', 'aceptado'),
+             ($1, $2, 'codigo-privado', 'java', 'pendiente'),
+             ($1, $2, 'codigo-privado', 'java', 'respuesta_incorrecta')`, [user.id, exercise.id]);
+    const response = await request(app).get('/api/ejercicios').expect(200);
+    const actual = response.body.ejercicios.find((row) => row.id === exercise.id);
+    assert.deepEqual(actual, { id: exercise.id, titulo: 'Ejercicio de estadísticas', dificultad: 'media', envios: 3, correctos: 1 });
+    assert.doesNotMatch(JSON.stringify(response.body), /codigo-privado|ejemplos|password_hash|enunciado/);
+    assert.equal(response.headers['cache-control'], 'no-store');
+    assert.equal(response.headers['set-cookie'], undefined);
+  } finally { await pool.query('ROLLBACK TO SAVEPOINT catalogo'); }
+});
+
+test('el detalle solo publica ejemplos y valida los identificadores antes de consultar', async () => {
+  const { rows: [exercise] } = await pool.query(`SELECT id FROM public.ejercicios WHERE fuente = 'aceptaelreto.com' AND id_en_fuente = '116'`);
+  const response = await request(app).get(`/api/ejercicios/${exercise.id}`).expect(200);
+  assert.equal(response.body.ejercicio.titulo, '¡Hola mundo!');
+  assert.deepEqual(response.body.ejercicio.ejemplos, [{ entrada: '3\n', salida: 'Hola mundo.\nHola mundo.\nHola mundo.\n' }]);
+  assert.equal(response.headers['cache-control'], 'no-store');
+  assert.equal(response.headers['set-cookie'], undefined);
+  for (const id of ['0', '-1', '01', 'abc', '1e2', '9223372036854775808', '1%20OR%201=1']) {
+    await request(app).get(`/api/ejercicios/${id}`).expect(400);
+  }
+  await request(app).get('/api/ejercicios/9223372036854775807').expect(404);
+});

@@ -5,6 +5,7 @@ test('inicio, reto real de PostgreSQL, ejemplos y navegación', async ({ page },
   await page.goto('/');
   await expect(page.getByRole('heading', { name: 'Piensa. Programa. Compite.' })).toBeVisible();
   await expect(page.getByRole('heading', { name: '¡Hola mundo!', exact: true })).toBeVisible();
+  await expect(page.locator('.challenge-description code')).toHaveText('Hola mundo.');
   await expect(page.getByRole('img', { name: 'Avatar de usuario predeterminado' })).toBeVisible();
   const profileTrigger = page.getByRole('button', { name: 'Menú de perfil', exact: true });
   await expect(profileTrigger).toHaveAttribute('aria-expanded', 'false');
@@ -35,11 +36,15 @@ test('inicio, reto real de PostgreSQL, ejemplos y navegación', async ({ page },
   await page.getByRole('button', { name: 'Conocer los duelos' }).click();
   await expect(dialog.getByRole('heading', { name: 'Duelos 1v1' })).toBeVisible();
   await page.keyboard.press('Escape');
-  for (const feature of ['Ejercicios', 'Clasificación']) {
+  for (const feature of ['Clasificación']) {
     await page.getByRole('navigation').getByRole('button', { name: feature }).click();
     await expect(page.getByRole('dialog').getByRole('heading', { name: feature })).toBeVisible();
     await page.getByRole('button', { name: 'Volver al inicio' }).click();
   }
+  await page.getByRole('navigation').getByRole('link', { name: 'Ejercicios' }).click();
+  await expect(page).toHaveURL('/ejercicios');
+  await expect(page.getByRole('heading', { name: 'Ejercicios', exact: true })).toBeVisible();
+  await page.getByRole('navigation').getByRole('link', { name: 'Inicio' }).click();
   await page.getByRole('link', { name: 'Entrar a competir' }).click();
   await expect(page.getByRole('heading', { name: 'Iniciar sesión' })).toBeVisible();
   await page.getByRole('link', { name: 'LeetBattle, inicio' }).click();

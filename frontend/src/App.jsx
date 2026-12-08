@@ -6,6 +6,7 @@ import ThemeToggle from './components/ThemeToggle.jsx';
 import AuthPage from './pages/AuthPage.jsx';
 import AccountPage from './pages/AccountPage.jsx';
 import HomePage from './pages/HomePage.jsx';
+import ExercisesPage from './pages/ExercisesPage.jsx';
 
 export default function App() {
   const [user, setUser] = useState(null);
@@ -29,6 +30,7 @@ export default function App() {
   return (
     <Routes>
       <Route path="/" element={<><HomePage user={user} onLogout={() => { setUser(null); setSessionError(''); }} />{sessionError && <p className="home-session-error form-error" role="alert">{sessionError}</p>}</>} />
+      <Route path="/ejercicios" element={<><ExercisesPage user={user} onLogout={() => { setUser(null); setSessionError(''); }} />{sessionError && <p className="home-session-error form-error" role="alert">{sessionError}</p>}</>} />
       <Route path="/iniciar-sesion" element={user ? <Navigate to="/" replace /> : authScreen(<AuthPage key="login" onAuthenticated={(value) => { setSessionError(''); setUser(value); }} />)} />
       <Route path="/registro" element={user ? <Navigate to="/" replace /> : authScreen(<AuthPage key="register" register onAuthenticated={(value) => { setSessionError(''); setUser(value); }} />)} />
       <Route path="/cuenta" element={user ? authScreen(<AccountPage user={user} onLogout={() => setUser(null)} />) : <Navigate to="/iniciar-sesion" replace />} />
