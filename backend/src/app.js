@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { existsSync } from 'node:fs';
 import { createAuthRouter } from './auth/router.js';
 import { createEjerciciosRouter } from './ejercicios/router.js';
+import { createClasificacionRouter } from './clasificacion/router.js';
 
 export function createApp({ pool, sessionSecret, production = false, origin, authLimit }) {
   const app = express();
@@ -36,13 +37,14 @@ export function createApp({ pool, sessionSecret, production = false, origin, aut
   });
   app.use(express.json({ limit: '16kb' }));
   const store = new PgStore({ pool, tableName: 'sesiones', createTableIfMissing: false });
-  app.use('/api/auth', session({
+  app.use('/api', session({
     name: 'leetbattle.sid', secret: sessionSecret, store,
     resave: false, saveUninitialized: false,
     cookie: { httpOnly: true, sameSite: 'lax', secure: production, maxAge: 7 * 24 * 60 * 60 * 1000, path: '/' },
   }));
   app.use('/api/auth', createAuthRouter({ pool, production, limit: authLimit }));
   app.use('/api/ejercicios', createEjerciciosRouter({ pool }));
+  app.use('/api/clasificacion', createClasificacionRouter({ pool }));
   app.use('/api', (_req, res) => res.status(404).json({ message: 'Ruta no encontrada.' }));
 
   const frontendPath = fileURLToPath(new URL('../../frontend/dist/', import.meta.url));

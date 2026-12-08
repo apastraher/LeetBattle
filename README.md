@@ -28,11 +28,12 @@ Abre **http://127.0.0.1:5173** o **http://localhost:5173**. En desarrollo, la AP
 
 - `/`: página de inicio, navegación y reto diario. Al iniciar sesión o registrarte vuelves aquí.
 - `/ejercicios`: catálogo público con búsqueda por nombre o ID, filtro de dificultad y consulta de enunciados y ejemplos dentro de LeetBattle. La búsqueda ignora tildes y mayúsculas; los filtros se conservan en la URL al recargar.
+- `/clasificacion`: clasificación pública por puntos, con búsqueda por alias, filtro de rango, ordenación por puntos, envíos, correctos o usuario y páginas de 20 jugadores. Conserva los filtros en la URL. Con sesión permite consultar jugadores del mismo rango y ver el puesto global y el progreso al siguiente rango. La pestaña Amigos queda indicada como Próximamente.
 - `/iniciar-sesion`: acceso con usuario o correo y contraseña.
 - `/registro`: creación de cuenta con usuario, correo y contraseña repetida.
 - `/cuenta`: muestra el alias y permite cerrar la sesión. Se recupera también al recargar.
 
-El avatar de la cabecera compartida por Inicio y Ejercicios abre un menú con el alias, el correo, acceso a la cuenta existente mediante «Perfil» y «Cerrar sesión». El cierre invalida la sesión de servidor y vuelve al acceso; si falla, el menú muestra el error y permite reintentar. Se puede cerrar con Escape, al pulsar fuera o al salir con Tab, y recorrer sus opciones con las flechas. Sin sesión, ofrece acceso y registro. Los duelos y la clasificación muestran un aviso de próxima disponibilidad; el envío de soluciones queda pendiente. «Entrar a competir» lleva al acceso cuando no hay sesión.
+El avatar de la cabecera compartida por Inicio, Ejercicios y Clasificación abre un menú con el alias, el correo, acceso a la cuenta existente mediante «Perfil» y «Cerrar sesión». El cierre invalida la sesión de servidor y vuelve al acceso; si falla, el menú muestra el error y permite reintentar. Se puede cerrar con Escape, al pulsar fuera o al salir con Tab, y recorrer sus opciones con las flechas. Sin sesión, ofrece acceso y registro. Los duelos muestran un aviso de próxima disponibilidad; el envío de soluciones queda pendiente. «Entrar a competir» lleva al acceso cuando no hay sesión.
 
 La migración `003_inicio_reto_diario.sql` incorpora una adaptación del ejercicio «¡Hola mundo!», número 116 de ¡Acepta el reto!, con el ejemplo público y los cinco casos restantes para cubrir todos los valores de entrada válidos. Se indica su origen sin enlaces externos: toda la navegación de Inicio se mantiene dentro de LeetBattle.
 
@@ -41,6 +42,12 @@ La migración `004_catalogo_ejercicios.sql` incorpora los otros ocho problemas d
 La migración `005_redaccion_enunciados.sql` revisa los nueve enunciados según [GUIA_ENUNCIADOS.md](GUIA_ENUNCIADOS.md): contexto propio, formato de entrada por líneas, marcas de fin, literales de salida y casos especiales. Reemplaza los ocho ejemplos iniciales del catálogo por ejemplos propios, manteniendo el ejemplo de «¡Hola mundo!» y sus seis pruebas. La interfaz muestra párrafos separados, variables en cursiva y literales en código tanto en el catálogo como en el reto diario. Los campos siguen siendo texto y solo se interpretan esas marcas; no se admite HTML.
 
 `retos_diarios` relaciona una fecha con un ejercicio. La API publica el último reto cuya fecha haya llegado en la zona `Europe/Madrid`, mantiene el anterior hasta la siguiente publicación y no devuelve los casos privados. Para programar otro reto, inserta su fecha y su `ejercicio_id` en esa tabla.
+
+La migración `006_clasificacion_amistades.sql` incorpora los rangos. El rango se deriva de `usuarios.puntuacion`: Bronce (0–1.499), Plata (1.500–2.999), Oro (3.000–4.999), Diamante (5.000–7.999) y Maestro (8.000 o más). Los puntos mínimos se mantienen en `rangos` y la API los entrega a la interfaz. El puesto global se calcula antes de filtrar; los empates en puntos comparten puesto y el orden entre ellos es estable por alias e ID. Los contadores proceden de `envios`; únicamente el veredicto `aceptado` cuenta como correcto. La clasificación solo publica ID, alias, puntuación, contadores, rango y puesto.
+
+La migración `007_retirar_solicitudes_amistad.sql` retira la tabla de solicitudes que había incorporado la migración 006. Se conserva el historial de migraciones aplicadas. El sistema de amigos queda pendiente; no hay gestión ni solicitudes de amistad en la aplicación.
+
+Las insignias usan los diseños originales de `docs/diseno/rangos`, convertidos a WebP de 192 × 154 con transparencia en `frontend/public/rangos`. Se recortan los márgenes vacíos y se mantiene la proporción del dibujo. Para regenerarlas, ejecuta `node scripts/optimizar-rangos.mjs` con el navegador de Playwright instalado; los PNG originales se conservan como fuente y no se descargan en la página.
 
 No hay cuentas ni contraseñas de demostración precargadas: crea una cuenta desde Registro. El usuario utiliza entre 3 y 24 letras, números o guiones bajos, y la contraseña entre 8 y 128 caracteres. Los usuarios y correos son únicos sin distinguir mayúsculas. La recuperación por correo queda pendiente; su enlace informa de esa limitación.
 
@@ -65,17 +72,18 @@ La web usa la misma dirección, **http://127.0.0.1:5173**. El código se monta c
 ```text
 frontend/
   src/components/   Formulario, cabecera compartida, diálogo de ejercicio, reto diario y cambio de tema
-  src/pages/        Inicio, catálogo de ejercicios, acceso, registro y cuenta
-  src/api/          Peticiones HTTP de autenticación y ejercicios
+  src/pages/        Inicio, ejercicios, clasificación, acceso, registro y cuenta
+  src/api/          Peticiones HTTP de autenticación, ejercicios y clasificación
   src/styles.css    Paletas, tipografía y estilos adaptables
 backend/
   src/auth/         Rutas, validación y hashes de contraseñas
   src/ejercicios/   Listado, estadísticas, detalle y reto diario; solo ejemplos públicos
+  src/clasificacion/ Puestos globales, rangos, filtros, ordenación y paginación
   src/app.js        Express, cookies, sesiones y protección de peticiones
   src/config.js     Variables privadas del servidor
   test/             Pruebas de integración con PostgreSQL
-db/migraciones/     Esquema versionado, sesiones, reto diario y catálogo inicial
-docs/diseno/        Mockups de inicio, ejercicios, acceso y registro
+db/migraciones/     Esquema versionado, sesiones, ejercicios y rangos
+docs/diseno/        Mockups de inicio, ejercicios, clasificación, acceso y registro
 tests/e2e/          Pruebas de navegador
 ```
 
@@ -90,6 +98,7 @@ El navegador envía JSON a `/api/auth`. En desarrollo Vite redirige esas peticio
 | GET | `/api/ejercicios/reto-diario` | Consultar el último reto publicado y sus ejemplos públicos |
 | GET | `/api/ejercicios` | Listar ejercicios y sus contadores de envíos y aceptados |
 | GET | `/api/ejercicios/:id` | Consultar enunciado, entrada, salida y ejemplos públicos |
+| GET | `/api/clasificacion` | Clasificación; parámetros `ambito` (`global`, `mi-rango`), `rango`, `q`, `orden` (`puntos`, `envios`, `correctos`, `usuario`), `direccion` (`asc`, `desc`) y `pagina` |
 
 Inter, Space Grotesk y JetBrains Mono se instalan con Fontsource y se sirven desde la aplicación. Las utilidades Tailwind se vinculan a las variables CSS de `AGENTS.md`. Referencias técnicas: [Vite](https://vite.dev/guide/), [Tailwind con Vite](https://tailwindcss.com/docs/installation/using-vite) y [sesiones de Express](https://expressjs.com/en/resources/middleware/session/).
 
@@ -110,6 +119,8 @@ Se comprueban registro, errores, acceso por alias y correo, cookie, recarga, cie
 Las pruebas del reto diario verifican los seis valores de entrada del ejercicio, la selección por fecha, la privacidad de los casos de prueba, la ausencia de retos publicados y la recuperación tras un error. En navegador se comprueba también el diálogo del ejercicio, la navegación interna, el retorno del foco y el diseño de Inicio entre 375 y 1916 píxeles en ambos temas.
 
 Las pruebas del catálogo comprueban la carga de los nueve ejercicios y sus ejemplos, los contadores reales, la privacidad del detalle y la validación del ID. En navegador cubren búsqueda sin tildes, filtros conservados al recargar, navegación con teclado, apertura de cada enunciado, retorno del foco, errores con reintento y catálogo vacío. También verifican fuentes cargadas, colores de ambos temas, tamaños entre 375 y 1440 píxeles y texto al 200 %.
+
+Las pruebas de clasificación comprueban puntos, empates, rangos, contadores reales, búsqueda literal, paginación y privacidad, y que las rutas de solicitudes ya no están disponibles. En navegador prueban el puesto y el progreso con una cuenta temporal, la vista de mi rango, el aviso de Amigos pendiente, los filtros persistentes, errores y estados vacíos, teclado, fuentes, temas, móvil y texto al 200 %. Las cuentas temporales se eliminan al terminar.
 
 ## Compilación para despliegue
 

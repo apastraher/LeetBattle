@@ -4,7 +4,6 @@ import ThemeToggle from './ThemeToggle.jsx';
 import ProfileMenu from './ProfileMenu.jsx';
 
 const upcoming = {
-  clasificacion: { title: 'Clasificación', description: 'Aquí podrás comparar tu puntuación con la de otros programadores cuando estén disponibles los duelos.' },
   duelos: { title: 'Duelos 1v1', description: 'Pronto podrás desafiar a otros programadores y resolver retos en tiempo real. Por ahora, descubre el reto diario.' },
 };
 
@@ -28,7 +27,7 @@ export default function SiteLayout({ user, onLogout, children }) {
         <nav className="home-nav" aria-label="Navegación principal">
           <NavLink to="/" end>Inicio</NavLink>
           <NavLink to="/ejercicios">Ejercicios</NavLink>
-          <button onClick={() => showUpcoming('clasificacion')}>Clasificación</button>
+          <NavLink to="/clasificacion">Clasificación</NavLink>
         </nav>
         <div className="home-header-actions">
           <ThemeToggle />

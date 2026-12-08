@@ -65,7 +65,10 @@ test('catálogo adaptable, ambos temas, fuentes y teclado', async ({ page }, tes
   await expect(page.getByRole('radio', { name: 'Todas' })).toBeFocused();
   await page.keyboard.press('ArrowDown');
   await expect(page.getByRole('radio', { name: 'Fácil' })).toBeChecked();
-  await page.getByRole('radio', { name: 'Todas' }).check();
+  await expect(page.locator('.catalog-table tbody tr')).toHaveCount(3);
+  await page.getByRole('radio', { name: 'Todas' }).click();
+  await expect(page.getByRole('radio', { name: 'Todas' })).toBeChecked();
+  await expect(page.locator('.catalog-table tbody tr')).toHaveCount(9);
   await page.getByRole('searchbox').focus();
   await page.evaluate(() => document.fonts.ready);
   expect(await page.locator('h1').evaluate((node) => getComputedStyle(node).fontFamily)).toContain('Space Grotesk');

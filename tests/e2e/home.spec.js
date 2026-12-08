@@ -36,11 +36,9 @@ test('inicio, reto real de PostgreSQL, ejemplos y navegación', async ({ page },
   await page.getByRole('button', { name: 'Conocer los duelos' }).click();
   await expect(dialog.getByRole('heading', { name: 'Duelos 1v1' })).toBeVisible();
   await page.keyboard.press('Escape');
-  for (const feature of ['Clasificación']) {
-    await page.getByRole('navigation').getByRole('button', { name: feature }).click();
-    await expect(page.getByRole('dialog').getByRole('heading', { name: feature })).toBeVisible();
-    await page.getByRole('button', { name: 'Volver al inicio' }).click();
-  }
+  await page.getByRole('navigation').getByRole('link', { name: 'Clasificación' }).click();
+  await expect(page).toHaveURL('/clasificacion');
+  await expect(page.getByRole('heading', { name: 'Clasificación', exact: true })).toBeVisible();
   await page.getByRole('navigation').getByRole('link', { name: 'Ejercicios' }).click();
   await expect(page).toHaveURL('/ejercicios');
   await expect(page.getByRole('heading', { name: 'Ejercicios', exact: true })).toBeVisible();

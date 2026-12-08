@@ -1,3 +1,5 @@
+import { Link } from 'react-router-dom';
+
 function ModeIcon({ type }) {
   return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
     {type === 'practica' && <><path d="m8 6-6 6 6 6m8-12 6 6-6 6M14 3l-4 18" /></>}
@@ -27,10 +29,10 @@ export default function HomeModes({ onFeature }) {
           <button className="mode-action" onClick={() => onFeature('duelos')}>Conocer los duelos <span aria-hidden="true">→</span></button>
         </article>
         <article className="mode-card">
-          <div className="mode-card-top"><span className="mode-icon"><ModeIcon type="clasificacion" /></span><span className="mode-label">Próximamente</span></div>
+          <div className="mode-card-top"><span className="mode-icon"><ModeIcon type="clasificacion" /></span><span className="mode-label">Encuentra tu posición</span></div>
           <h3>Hazte un sitio en la cima</h3>
-          <p>Los duelos pondrán a prueba tu nivel. Suma puntos y encuentra tu lugar en la clasificación.</p>
-          <button className="mode-action" onClick={() => onFeature('clasificacion')}>Ver la clasificación <span aria-hidden="true">→</span></button>
+          <p>Consulta los puntos y rangos de la comunidad y encuentra tu posición en la clasificación.</p>
+          <Link className="mode-action" to="/clasificacion">Ver la clasificación <span aria-hidden="true">→</span></Link>
         </article>
       </div>
     </section>
