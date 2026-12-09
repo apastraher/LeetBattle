@@ -47,10 +47,10 @@ test('el saludo distingue la salida vacía y muestra variables y literales con s
   const dialog = page.getByRole('dialog');
   const sections = dialog.locator('.exercise-text');
   await expect(sections).toHaveCount(3);
-  await expect(sections.nth(1)).toHaveText('La única línea contiene un entero n (0 ≤ n ≤ 5) que indica cuántos saludos se escriben.');
+  await expect(sections.nth(1)).toHaveText('La entrada contiene un único entero n que indica cuántos saludos hay que escribir. Su valor está entre 0 y 5, ambos incluidos.');
   await expect(sections.nth(1).locator('em').first()).toHaveText('n');
   await expect(sections.nth(2).locator('code')).toHaveText('Hola mundo.');
-  await expect(sections.nth(2)).toContainText('Si n vale 0, no se escribe ninguna línea.');
+  await expect(sections.nth(2)).toContainText('Si n vale 0, no escribas ninguna línea.');
   await expect(sections.nth(1)).not.toContainText('*');
   await expect(sections.nth(2)).not.toContainText('`');
 });

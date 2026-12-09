@@ -1,21 +1,28 @@
 # Cómo redactar ejercicios de programación para LeetBattle
 
-Aplica esta guía al crear o revisar un ejercicio en castellano. El lector debe poder explicar qué tiene que calcular, escribir una entrada válida y predecir la salida exacta antes de empezar a programar.
+Aplica esta guía al crear o revisar cualquier ejercicio de LeetBattle. Usa un español neutro, con palabras habituales y frases directas. El lector debe poder explicar qué tiene que calcular, escribir una entrada válida y predecir la salida exacta antes de empezar a programar.
 
 ## Criterio de redacción
 
-Describe la situación como se la explicarías a un compañero. En cuanto llegues a la entrada y la salida, describe lo que aparece en el fichero o en la pantalla. Usa el presente, palabras corrientes y un mismo nombre para cada concepto. Una frase breve basta si el ejercicio es sencillo.
+Describe la situación como se la explicarías a alguien que está aprendiendo a programar. En Entrada y Salida, explica lo que el programa lee y escribe. Usa el presente y mantén el mismo nombre para cada concepto. Una frase breve basta si el ejercicio es sencillo.
+
+- Prefiere palabras habituales en distintos países de habla española. Evita expresiones locales, frases literarias y palabras formales cuando haya una alternativa más directa. Por ejemplo, escribe «cambiar envoltorios por chicles» en lugar de «canjear envoltorios» o «hacer un canje».
+- Explica primero qué representa cada dato. No obligues al lector a relacionar tres letras con tres significados para entender una línea de entrada. «Los envoltorios que se entregan, los chicles que se reciben y los chicles que se compran» es más claro que «e, r y n» seguidos de sus definiciones.
+- Usa variables solo cuando simplifiquen una relación o eviten una repetición confusa. Un único *n* que indica cuántas líneas se leen puede ser útil. No es obligatorio asignar una letra a cada dato.
+- Mantén los términos técnicos necesarios y explícalos al presentarlos: «cifra de control», «subnivel» o «colmillos» tienen una función en sus respectivos ejercicios. No sustituyas términos precisos por palabras vagas.
+- Separa el significado de los datos y sus límites. Para varios valores, suele ser más fácil leer «ninguno es negativo ni supera 1 000 000 000» que tres desigualdades. Indica después las excepciones, como que el primer número debe ser mayor que cero.
+- El contexto debe ayudar a entender el problema. No añadas personajes, historias ni introducciones que no aporten una regla o un objetivo.
 
 Por ejemplo, en **Hola mundo**, cambia «Recibirás un entero n en una sola línea. Su valor estará entre 0 y 5, ambos incluidos, y determinará el número de saludos» por:
 
 > La única línea contiene un entero *n* (0 ≤ *n* ≤ 5) que indica cuántos saludos se escriben.
 
-El lector conoce el formato, los límites y el significado de *n* en el orden en que los necesita. La expresión «cuántos saludos se escriben» también le dice qué cuenta ese entero. Si hay varios datos con significados distintos, repártelos en dos frases.
+En este caso una sola variable no dificulta la lectura. Si hay varios datos con significados distintos, explica su orden con palabras y reparte la información en frases o párrafos cortos.
 
 ## Estructura de un ejercicio
 
 1. **Título y planteamiento.** Usa un título reconocible. Presenta solo el contexto que ayude a entender las reglas y termina con un objetivo concreto. Por ejemplo, «¿Qué jugador consiguió primero la puntuación más alta?». En un ejercicio de una línea puedes ir directamente al objetivo. Reserva las pistas sobre algoritmos para una ayuda aparte si se solicita.
-2. **Entrada.** Describe los datos en el orden de lectura. Indica qué contiene cada línea, qué representa cada valor y cuáles son sus límites. Si una línea contiene varios datos, especifica su orden y el separador cuando importe. En una lista, aclara cuántos elementos se leen y si ocupan una línea o varias. Usa *n* para una variable y código en línea para un valor literal como `FIN`.
+2. **Entrada.** Describe los datos en el orden de lectura. Indica qué contiene cada línea, qué representa cada valor y cuáles son sus límites. Si una línea contiene varios datos, explica qué significa el primero, el segundo y los siguientes. Aclara el separador, cuántos elementos se leen y si ocupan una línea o varias. Si una variable resulta útil, escríbela en cursiva; escribe los valores literales como `FIN` en código. Termina explicando cómo se reconoce el final de la entrada.
 3. **Salida.** Indica qué se escribe, cuántas veces y en qué orden. Si se espera texto, reproduce el literal exacto entre comillas de código, con sus mayúsculas, tildes y signos. Define el desempate, el redondeo o el resultado vacío cuando puedan cambiar la respuesta. Distingue entre «no se escribe ninguna línea» y «se escribe una línea vacía».
 4. **Entrada de ejemplo y Salida de ejemplo.** Usa dos bloques de texto independientes, sin comentarios dentro. Elige datos pequeños que muestren la regla que más dudas pueda generar. Si hace falta explicar un resultado, hazlo después de los bloques. Conserva los títulos y ejemplos en los campos equivalentes si la plataforma ya los muestra.
 
@@ -30,6 +37,20 @@ Describe primero cómo se reconoce un caso y cuándo se termina la lectura. Usa 
 | Hasta el fin del archivo | «Cada línea contiene una partida. Se procesan todas las líneas hasta el final del archivo». |
 
 Después precisa qué salida corresponde a **cada** caso. Comprueba qué cuenta cada número: el número de partidas, el número de jugadores de una partida y una puntuación son datos distintos.
+
+Si la marca de fin contiene varios números, indica que deben coincidir todos. Por ejemplo, `0 0 0` termina la entrada de Chicles de regalo; una compra de cero chicles en un caso como `3 1 0` es válida y sí genera salida. No elimines la marca de fin al simplificar la explicación.
+
+## Ejemplo de entrada con varios datos
+
+Para **Chicles de regalo**, describe los tres valores sin asignar una letra a cada uno:
+
+> La entrada contiene varios casos de prueba, uno por línea. Cada línea tiene tres enteros separados por espacios que indican, en este orden, cuántos envoltorios hay que entregar, cuántos chicles se reciben a cambio y cuántos chicles se compran inicialmente.
+>
+> En cada caso, ningún número es negativo ni supera 1 000 000 000. El número de envoltorios que hay que entregar es siempre mayor que cero.
+>
+> La línea `0 0 0` marca el final de la entrada y no genera ninguna salida.
+
+En la interfaz actual se muestran párrafos, variables en cursiva y literales en código. No guardes listas Markdown, tablas ni etiquetas HTML en los campos del enunciado: el visor no los interpreta. Esta guía sí puede usar listas para explicar las reglas de redacción.
 
 ## Ejemplo completo de LeetBattle
 
@@ -65,6 +86,9 @@ La puntuación más alta es 9. Aparece en las rondas 2 y 4, así que la respuest
 - Si revisas un ejercicio existente, contrasta el texto con su especificación, sus ejemplos y las pruebas disponibles. Conserva sus límites, literales y reglas. Si dos fuentes se contradicen o falta una decisión que cambia la respuesta, señala el punto concreto para que el autor lo resuelva.
 - Lee la entrada siguiendo solo las instrucciones escritas. Comprueba a mano la salida del ejemplo y un caso límite válido. En **Hola mundo**, si *n* vale 0, deben producirse cero líneas de saludo.
 - Relee el texto como participante. Sustituye expresiones como «procesa los datos adecuadamente» por la operación concreta. Elimina las frases que solo anuncian lo que ya dice el encabezado.
+- Comprueba el orden de los datos, el número de líneas, los límites incluidos, las marcas de fin y los casos con cero. Revisa también los empates, los espacios de salida y la diferencia entre «mayor» y «mayor o igual».
+- Lee la entrada sin consultar las letras del planteamiento: debería entenderse por sí sola. Sustituye palabras innecesariamente formales por expresiones comunes y conserva los términos técnicos que sí se hayan explicado.
+- En una revisión de estilo, conserva títulos, reglas, ejemplos y pruebas. Actualiza los campos de texto mediante una nueva migración; no edites una migración aplicada. Comprueba la página de práctica y el diálogo del catálogo, ya que muestran el mismo contenido.
 
 ## Referencias de estilo
 
