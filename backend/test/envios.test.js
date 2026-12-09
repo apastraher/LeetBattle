@@ -5,6 +5,8 @@ import pg from 'pg';
 import request from 'supertest';
 import { config } from '../src/config.js';
 import { createApp } from '../src/app.js';
+import { loadBatteries } from '../../scripts/generar-pruebas.mjs';
+import { readFile } from 'node:fs/promises';
 
 if (config.production) throw new Error('Estas pruebas no se ejecutan en producción.');
 const pool = new pg.Client(process.env.TEST_DATABASE_URL ? { connectionString: process.env.TEST_DATABASE_URL } : config.database);
@@ -21,7 +23,7 @@ before(async () => {
     users.push(body.user);
   }
   exercise = (await pool.query("SELECT id FROM public.ejercicios WHERE fuente = 'aceptaelreto.com' AND id_en_fuente = '116'")).rows[0].id;
-  disabled = (await pool.query('SELECT id FROM public.ejercicios WHERE NOT evaluacion_habilitada LIMIT 1')).rows[0].id;
+  disabled = (await pool.query("INSERT INTO public.ejercicios (titulo,enunciado,dificultad) VALUES ('Ejercicio todavía sin pruebas','Pendiente de revisión','facil') RETURNING id")).rows[0].id;
 });
 after(async () => { store.close(); await pool.query('ROLLBACK'); await pool.end(); });
 
@@ -64,4 +66,18 @@ test('el detalle solo habilita la evaluación preparada y nunca publica pruebas 
   assert.equal((await request(app).get(`/api/ejercicios/${disabled}`).expect(200)).body.ejercicio.evaluacion_habilitada, false);
   await agents[0].get('/api/envios?ejercicio_id[]=1').expect(400);
   await agents[0].get('/api/envios/0').expect(400);
+});
+
+test('los ocho ejercicios nuevos aceptan envíos y sus baterías persistidas siguen siendo privadas', async () => {
+  for (const battery of await loadBatteries()) {
+    const { rows: [exercise] } = await pool.query('SELECT id FROM public.ejercicios WHERE fuente=$1 AND id_en_fuente=$2',[battery.source,battery.sourceId]);
+    const { rows: stored } = await pool.query('SELECT entrada, salida_esperada FROM public.casos_prueba WHERE ejercicio_id=$1 AND NOT es_ejemplo ORDER BY id',[exercise.id]);
+    assert.deepEqual(stored,battery.tests.map(t=>({entrada:t.input,salida_esperada:t.expected})));
+    const detail=(await request(app).get(`/api/ejercicios/${exercise.id}`).expect(200)).body.ejercicio;
+    assert.equal(detail.evaluacion_habilitada,true);
+    const examples=JSON.parse(await readFile(new URL(`../../judge/problems/${battery.id}/examples.json`,import.meta.url),'utf8'));
+    assert.deepEqual(detail.ejemplos,examples.map(c=>({entrada:c.input,salida:c.expected})));
+    const { body }=await agents[0].post('/api/envios').send({ejercicio_id:exercise.id,lenguaje:'java',codigo:'class Main {}'}).expect(202);
+    await pool.query("UPDATE public.envios SET veredicto='error_compilacion' WHERE id=$1",[body.envio.id]);
+  }
 });

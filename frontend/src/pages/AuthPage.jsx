@@ -8,6 +8,7 @@ export default function AuthPage({ register = false, onAuthenticated }) {
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
   const [twoFactor, setTwoFactor] = useState(false);
+  const [code, setCode] = useState('');
   const alertRef = useRef(null);
   const recoveryRef = useRef(null);
   const navigate = useNavigate();
@@ -33,7 +34,7 @@ export default function AuthPage({ register = false, onAuthenticated }) {
     setBusy(true);
     try {
       const result = await (twoFactor ? auth.verifyTwoFactor(values) : register ? auth.register(values) : auth.login(values));
-      if (result.requiresTwoFactor) { setTwoFactor(true); return; }
+      if (result.requiresTwoFactor) { setCode(''); setTwoFactor(true); return; }
       const { user } = await auth.me();
       onAuthenticated(user);
       navigate(destination, { replace: true });
@@ -49,8 +50,9 @@ export default function AuthPage({ register = false, onAuthenticated }) {
       <h1>{twoFactor ? 'Verificación en dos pasos' : register ? 'Crear cuenta' : 'Iniciar sesión'}</h1>
       <form onSubmit={submit} className="auth-form" aria-busy={busy}>
         {message && <p ref={alertRef} className="form-error" role="alert" tabIndex={-1}>{message}</p>}
-        <fieldset disabled={busy}>
+        <fieldset key={twoFactor ? 'two-factor' : 'credentials'} disabled={busy}>
           {twoFactor ? <Field id="code" name="code" label="Código de verificación o recuperación" autoComplete="one-time-code" autoFocus required maxLength={32}
+            value={code} onChange={(event) => setCode(event.target.value)} autoCapitalize="none" spellCheck={false}
             hint="Introduce los 6 dígitos de tu aplicación de autenticación o un código de recuperación sin usar." /> : <>
           {register && <Field id="alias" name="alias" label="Usuario" autoComplete="username" required minLength={3} maxLength={24}
             pattern="[a-zA-Z0-9_]{3,24}" title="Entre 3 y 24 letras, números o guiones bajos." placeholder="Tu alias" error={errors.alias} />}
@@ -64,7 +66,7 @@ export default function AuthPage({ register = false, onAuthenticated }) {
             autoComplete="new-password" required maxLength={128} placeholder="Repite tu contraseña" error={errors.confirmPassword} />}
           </>}
         </fieldset>
-        {twoFactor ? <button className="text-link recovery-link" type="button" disabled={busy} onClick={() => { setTwoFactor(false); setMessage(''); }}>Volver al inicio de sesión</button>
+        {twoFactor ? <button className="text-link recovery-link" type="button" disabled={busy} onClick={() => { setCode(''); setTwoFactor(false); setErrors({}); setMessage(''); }}>Volver al inicio de sesión</button>
           : !register && <button className="text-link recovery-link" type="button" onClick={() => recoveryRef.current.showModal()}>¿Has olvidado tu contraseña?</button>}
         <div className={`form-actions ${register ? 'register-actions' : ''}`}>
           <button className="primary-button bg-lb-accion text-lb-sobre-accion" type="submit" disabled={busy}>

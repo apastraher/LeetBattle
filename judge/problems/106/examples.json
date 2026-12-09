@@ -1,0 +1,6 @@
+[
+  {
+    "input": "123\n12345670\n12345671\n5600000000007\n1230000000000\n0\n",
+    "expected": "SI\nSI\nNO\nSI Portugal\nSI Desconocido\n"
+  }
+]

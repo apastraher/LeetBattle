@@ -4,16 +4,16 @@ import pg from 'pg';
 import { config } from '../../backend/src/config.js';
 
 let exercise;
-let disabled;
+let another;
 test.beforeAll(async () => {
   const pool = new pg.Pool(config.database);
   try {
     exercise = (await pool.query("SELECT id FROM public.ejercicios WHERE fuente = 'aceptaelreto.com' AND id_en_fuente = '116'")).rows[0].id;
-    disabled = (await pool.query('SELECT id FROM public.ejercicios WHERE NOT evaluacion_habilitada ORDER BY id LIMIT 1')).rows[0].id;
+    another = (await pool.query("SELECT id FROM public.ejercicios WHERE evaluacion_habilitada AND id_en_fuente <> '116' ORDER BY id LIMIT 1")).rows[0].id;
   } finally { await pool.end(); }
 });
 
-test('entrada desde catálogo y reto, borrador persistente y evaluación pendiente en otros ejercicios', async ({ page }) => {
+test('entrada desde catálogo y reto, borrador persistente y evaluación disponible en otros ejercicios', async ({ page }) => {
   await page.goto('/ejercicios');
   await page.getByRole('button', { name: '¡Hola mundo!' }).click();
   await page.getByRole('link', { name: 'Resolver ejercicio' }).click();
@@ -33,9 +33,9 @@ test('entrada desde catálogo y reto, borrador persistente y evaluación pendien
   await expect(page).toHaveURL(new RegExp(`/iniciar-sesion\\?volver=%2Fejercicios%2F${exercise}$`));
   await page.getByRole('link', { name: 'Regístrate', exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`/registro\\?volver=%2Fejercicios%2F${exercise}$`));
-  await page.goto(`/ejercicios/${disabled}`);
+  await page.goto(`/ejercicios/${another}`);
   await expect(page.getByRole('textbox', { name: 'Código de la solución Java' })).toContainText('public class Main');
-  await expect(page.getByText('La evaluación de este ejercicio estará disponible próximamente.', { exact: false })).toBeVisible();
+  await expect(page.getByText('2 s por prueba · 256 MiB · Código hasta 32 KiB')).toBeVisible();
   await page.goto('/');
   await page.getByRole('button', { name: 'Aceptar reto' }).click();
   await page.getByRole('link', { name: 'Resolver ejercicio' }).click();
@@ -98,6 +98,9 @@ test('sesión, envío real, corrección, recarga e historial persistente', async
     await page.getByLabel('Repite la contraseña', { exact: true }).fill('Prueba segura 123');
     await page.getByRole('button', { name: 'Regístrate', exact: true }).click();
     await expect(page).toHaveURL(`/ejercicios/${exercise}`);
+    // La cuenta recién creada aplica sus preferencias; el ajuste de invitado es independiente.
+    await expect(page.getByRole('button', { name: 'Editor a la derecha', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    await page.getByRole('button', { name: 'Editor a la izquierda', exact: true }).click();
     await expect(page.getByRole('button', { name: 'Editor a la izquierda', exact: true })).toHaveAttribute('aria-pressed', 'true');
     const editor = page.getByRole('textbox', { name: 'Código de la solución Java' });
     await editor.fill('public class Main { error }');
@@ -105,6 +108,7 @@ test('sesión, envío real, corrección, recarga e historial persistente', async
     await expect(page.locator('.submission-verdict')).toHaveText('◷En cola de evaluación');
     await page.reload();
     await expect(page.locator('.submission-verdict')).toContainText('Error de compilación', { timeout: 60_000 });
+    await expect(page.getByRole('button', { name: 'Editor a la izquierda', exact: true })).toHaveAttribute('aria-pressed', 'true');
     await expect(page.getByText('Mensajes del compilador', { exact: true })).toBeVisible();
     await expect(editor).toContainText('public class Main { error }');
     await editor.fill(correct);

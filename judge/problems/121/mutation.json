@@ -1,0 +1,6 @@
+[
+  [
+    "out.append(n+exchanges*r)",
+    "out.append((int)(n+exchanges*r))"
+  ]
+]

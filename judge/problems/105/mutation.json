@@ -1,0 +1,6 @@
+[
+  [
+    "compareTo(sum)>0",
+    "compareTo(sum)>=0"
+  ]
+]

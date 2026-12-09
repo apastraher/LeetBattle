@@ -1,0 +1,6 @@
+[
+  {
+    "input": "5\n1260\n1395\n1234\n126\n1530\n",
+    "expected": "SI\nSI\nNO\nNO\nSI\n"
+  }
+]

@@ -187,10 +187,12 @@ test('cambio de contraseña y verificación en dos pasos funcionan desde la inte
     const recoveryCode = await page.locator('.profile-recovery-codes code').first().textContent();
     await page.getByRole('button', { name: 'Ya los he guardado', exact: true }).click();
     await page.getByRole('button', { name: 'Cerrar sesión', exact: true }).click();
-    await page.getByLabel('Usuario / Correo electrónico', { exact: true }).fill(user.alias);
+    await page.getByLabel('Usuario / Correo electrónico', { exact: true }).fill(user.email);
     await page.getByLabel('Contraseña', { exact: true }).fill(nextPassword);
     await page.getByRole('button', { name: 'Iniciar sesión', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Verificación en dos pasos', exact: true })).toBeVisible();
+    await expect(page.getByLabel('Código de verificación o recuperación', { exact: true })).toHaveValue('');
+    await expect(page.getByLabel('Código de verificación o recuperación', { exact: true })).toBeFocused();
     expect((await page.request.get('/api/auth/me')).status()).toBe(401);
     await page.getByLabel('Código de verificación o recuperación', { exact: true }).fill('incorrecto');
     await page.getByRole('button', { name: 'Verificar y entrar', exact: true }).click();

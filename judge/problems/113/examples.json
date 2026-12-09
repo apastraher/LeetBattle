@@ -1,0 +1,6 @@
+[
+  {
+    "input": "1 5\n12 2 2\n2 4\n8 2 2 8 2 2\n1 5\n10 3 0\n1 1\n1 11 2\n0 0\n",
+    "expected": "4\n4\nIMPOSIBLE\nIMPOSIBLE\n"
+  }
+]

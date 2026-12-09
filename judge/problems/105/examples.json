@@ -1,0 +1,6 @@
+[
+  {
+    "input": "10\n20\n30\n40\n50\n60\n40\n40\n20\n30\n20\n30\n-1\n",
+    "expected": "DOMINGO MARTES SI\nEMPATE EMPATE NO\n"
+  }
+]

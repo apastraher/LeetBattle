@@ -13,7 +13,9 @@
     "test:e2e": "playwright test",
     "judge": "node judge/worker.js",
     "judge:build": "docker build -t leetbattle-java:21 judge",
-    "test:judge": "node --test judge/test/*.test.js"
+    "test:judge": "node --test judge/test/judge.test.js judge/test/queue.test.js",
+    "test:catalog": "node --test judge/test/catalog.test.js",
+    "catalog:check": "node scripts/generar-pruebas.mjs --check"
   },
   "devDependencies": {
     "@playwright/test": "^1.56.0",
