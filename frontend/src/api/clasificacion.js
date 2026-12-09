@@ -1,7 +1,8 @@
+import { apiFetch } from './http.js';
 export async function rankingRequest(path, { signal } = {}) {
   let response;
   try {
-    response = await fetch(`/api/${path}`, {
+    response = await apiFetch(`/api/${path}`, {
       signal, credentials: 'same-origin',
     });
   } catch (error) {

@@ -36,18 +36,18 @@ function diagnostics(output) {
 
 // Contrato compartible por Práctica y el futuro servicio de duelos.
 // Solo recibe código y un problema; no conoce HTTP, usuarios ni puntuaciones.
-export async function judge(source, problem) {
-  if (cleanupFailed) return SYSTEM_ERROR;
+export async function judge(source, problem, { runDocker = docker } = {}) {
+  if (cleanupFailed) throw new Error('El juez necesita reiniciarse tras un fallo de limpieza.');
   const containers = new Set();
   let directory;
   async function create(args, command) {
     const name = `leetbattle-practice-${randomUUID()}`;
     containers.add(name); // Incluso un create interrumpido necesita limpieza.
-    mustSucceed(await docker(['create', '-i', ...isolationArgs(name), ...args, image, ...command]));
+    mustSucceed(await runDocker(['create', '-i', ...isolationArgs(name), ...args, image, ...command]));
     return name;
   }
   async function remove(name) {
-    const result = await docker(['rm', '--force', name]);
+    const result = await runDocker(['rm', '--force', name]);
     // No liberar recursos ni aceptar otro trabajo si no pudimos confirmar limpieza.
     if (result.failure || (result.code !== 0 && !result.stderr.includes('No such container'))) {
       throw new Error(`No se pudo limpiar ${name}. Revisa docker ps -a.`);
@@ -57,21 +57,21 @@ export async function judge(source, problem) {
 
   let result = SYSTEM_ERROR;
   try {
-    mustSucceed(await docker(['image', 'inspect', image], { maxBytes: 256 * 1024 }));
+    mustSucceed(await runDocker(['image', 'inspect', image], { maxBytes: 256 * 1024 }));
     directory = await mkdtemp(join(tmpdir(), 'leetbattle-'));
     // El compilador permanece activo mientras copiamos sus clases desde tmpfs.
     // La vida máxima de este contenedor es 60 s aunque el backend se cierre.
     const compiler = await create([], ['sleep', '60']);
-    mustSucceed(await docker(['start', compiler]));
+    mustSucceed(await runDocker(['start', compiler]));
     mustSucceed(
-      await docker(
+      await runDocker(
         ['exec', '-i', compiler, 'sh', '-c', 'mkdir -p /work/classes && cat > /work/Main.java'],
         {
           input: source,
         },
       ),
     );
-    const compiled = await docker(
+    const compiled = await runDocker(
       [
         'exec',
         compiler,
@@ -115,7 +115,7 @@ export async function judge(source, problem) {
       // Docker cp no garantiza copiar desde tmpfs. Exportamos un JAR como
       // base64 por stdout, con tamaño acotado y sin ejecutar ninguna clase.
       mustSucceed(
-        await docker([
+        await runDocker([
           'exec',
           compiler,
           'jar',
@@ -130,7 +130,7 @@ export async function judge(source, problem) {
         ]),
       );
       const archive = mustSucceed(
-        await docker(['exec', compiler, 'base64', '/work/solution.jar'], {
+        await runDocker(['exec', compiler, 'base64', '/work/solution.jar'], {
           maxBytes: 4 * 1024 * 1024,
         }),
       );
@@ -155,7 +155,7 @@ export async function judge(source, problem) {
             '/usr/local/bin/leetbattle-run',
           ],
         );
-        const run = await docker(['start', '--attach', '--interactive', runner], {
+        const run = await runDocker(['start', '--attach', '--interactive', runner], {
           input: inputFor(test),
           timeoutMs: limits.executionMs + 15_000,
           maxBytes: limits.outputBytes,
@@ -170,7 +170,7 @@ export async function judge(source, problem) {
           throw new Error('Fallo al ejecutar el contenedor.');
         } else {
           const state = JSON.parse(
-            mustSucceed(await docker(['inspect', '--format', '{{json .State}}', runner])).stdout,
+            mustSucceed(await runDocker(['inspect', '--format', '{{json .State}}', runner])).stdout,
           );
           if (state.Error || [125, 126, 127].includes(state.ExitCode)) {
             throw new Error('El contenedor no pudo ejecutar Java.');
@@ -227,5 +227,6 @@ export async function judge(source, problem) {
       }
     }
   }
+  if (cleanupFailed) throw new Error('No se pudo confirmar la limpieza de Docker. Revisa los contenedores y reinicia el juez.');
   return result;
 }

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
+import { sessionExpiredEvent } from './api/http.js';
 import { auth } from './api/auth.js';
 import AuthLayout from './components/AuthLayout.jsx';
 import ThemeToggle from './components/ThemeToggle.jsx';
@@ -12,11 +13,25 @@ import PracticePage from './pages/PracticePage.jsx';
 import { authDestination } from './api/auth.js';
 
 export default function App() {
-  const { search } = useLocation();
+  const { pathname, search } = useLocation();
+  const navigate = useNavigate();
   const destination = authDestination(search);
   const [user, setUser] = useState(null);
   const [checking, setChecking] = useState(true);
   const [sessionError, setSessionError] = useState('');
+
+  useEffect(() => {
+    function expireSession() {
+      if (!user) return;
+      setUser(null);
+      setSessionError('La sesión ha caducado. Inicia sesión de nuevo.');
+      const returnQuery = /^\/ejercicios\/[1-9]\d{0,18}$/.test(pathname)
+        ? `?volver=${encodeURIComponent(pathname)}` : '';
+      navigate(`/iniciar-sesion${returnQuery}`, { replace: true });
+    }
+    window.addEventListener(sessionExpiredEvent, expireSession);
+    return () => window.removeEventListener(sessionExpiredEvent, expireSession);
+  }, [user, pathname, navigate]);
 
   useEffect(() => {
     let active = true;

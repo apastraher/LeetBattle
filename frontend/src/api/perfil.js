@@ -1,9 +1,10 @@
+import { apiFetch } from './http.js';
 export const editorDefaults = { fontSize: 16, tabSize: 4, lineWrapping: true, autocomplete: true, lineNumbers: true, layout: 'right', editorWidth: 52.5 };
 
 export async function profileRequest(path = '', body, signal) {
   let response;
   try {
-    response = await fetch(`/api/perfil${path}`, { method: body === undefined ? 'GET' : 'POST',
+    response = await apiFetch(`/api/perfil${path}`, { method: body === undefined ? 'GET' : 'POST',
       credentials: 'same-origin', signal, headers: body === undefined ? {} : { 'Content-Type': 'application/json' },
       body: body === undefined ? undefined : JSON.stringify(body) });
   } catch (error) {

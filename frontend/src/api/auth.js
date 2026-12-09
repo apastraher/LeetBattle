@@ -1,7 +1,8 @@
+import { apiFetch } from './http.js';
 async function request(path, body) {
   let response;
   try {
-    response = await fetch(`/api/auth/${path}`, {
+    response = await apiFetch(`/api/auth/${path}`, {
       method: body === undefined ? 'GET' : 'POST',
       credentials: 'same-origin',
       headers: body === undefined ? {} : { 'Content-Type': 'application/json' },

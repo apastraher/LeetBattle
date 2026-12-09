@@ -1,7 +1,8 @@
+import { apiFetch } from './http.js';
 export async function getDailyChallenge(signal) {
   let response;
   try {
-    response = await fetch('/api/ejercicios/reto-diario', { signal });
+    response = await apiFetch('/api/ejercicios/reto-diario', { signal });
   } catch (error) {
     if (error.name === 'AbortError') throw error;
     throw new Error('No se ha podido cargar el reto. Comprueba tu conexión e inténtalo de nuevo.');
@@ -14,7 +15,7 @@ export async function getDailyChallenge(signal) {
 async function getExercisesData(path, signal) {
   let response;
   try {
-    response = await fetch(`/api/ejercicios${path}`, { signal });
+    response = await apiFetch(`/api/ejercicios${path}`, { signal });
   } catch (error) {
     if (error.name === 'AbortError') throw error;
     throw new Error('No se han podido cargar los ejercicios. Comprueba tu conexión e inténtalo de nuevo.');

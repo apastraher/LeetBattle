@@ -1,7 +1,8 @@
+import { apiFetch } from './http.js';
 async function request(path, { signal, body } = {}) {
   let response;
   try {
-    response = await fetch(`/api/envios${path}`, {
+    response = await apiFetch(`/api/envios${path}`, {
       signal, credentials: 'same-origin', method: body ? 'POST' : 'GET',
       headers: body ? { 'Content-Type': 'application/json' } : undefined,
       body: body ? JSON.stringify(body) : undefined,

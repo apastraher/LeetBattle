@@ -64,6 +64,8 @@ La API guarda cada envío como `pendiente` y devuelve su ID con HTTP 202. El wor
 
 Cada compilación y cada prueba usan contenedores temporales con usuario sin privilegios, sin red, raíz de solo lectura y límites de CPU, procesos, memoria y salida. El compilador dispone de 12 segundos; cada ejecución de 2 segundos y 256 MiB de memoria de contenedor (heap Java de 128 MiB). El código admite hasta 32 KiB. No se envían al navegador las entradas privadas, las salidas de ejecución ni el código de otros jugadores. Se toleran saltos CRLF y espacios finales, pero se rechazan diferencias en el contenido. Los contenedores y artefactos temporales se eliminan al terminar.
 
+Si no se puede confirmar la eliminación de un contenedor, el worker se detiene con error y conserva el envío pendiente. Revisa los contenedores indicados en el registro y recupera Docker antes de reiniciar `npm run judge`; el siguiente worker retomará el envío sin marcar el resto de la cola como errores internos.
+
 «¡Hola mundo!» se comprueba con los seis valores válidos de entrada, incluido cero. Los demás problemas permanecen con `evaluacion_habilitada = false` hasta que se revisen sus pruebas. Los envíos de práctica actualizan los contadores del catálogo y la clasificación; no otorgan puntos de competición. Los rangos y puntos mantienen sus reglas actuales.
 
 La migración `003_inicio_reto_diario.sql` incorpora una adaptación del ejercicio «¡Hola mundo!», número 116 de ¡Acepta el reto!, con el ejemplo público y los cinco casos restantes para cubrir todos los valores de entrada válidos. Se indica su origen sin enlaces externos: toda la navegación de Inicio se mantiene dentro de LeetBattle.
