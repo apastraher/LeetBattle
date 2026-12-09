@@ -10,8 +10,8 @@ client.on('error', () => { stopping = true; console.error('El juez ha perdido la
 try {
   await client.connect();
   const { rows } = await client.query('SELECT pg_try_advisory_lock(176215, 2) AS locked');
-  if (!rows[0].locked) throw new Error('Ya hay un juez procesando la cola de práctica.');
-  console.log('Juez de práctica activo. Esperando envíos de Java 21…');
+  if (!rows[0].locked) throw new Error('Ya hay un juez procesando la cola de práctica y duelos.');
+  console.log('Juez activo. Esperando envíos de práctica y duelos en Java 21…');
   while (!stopping) {
     if (!await processNext(client)) await setTimeout(1000);
   }

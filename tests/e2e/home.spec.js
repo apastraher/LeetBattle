@@ -33,9 +33,9 @@ test('inicio, reto real de PostgreSQL, ejemplos y navegación', async ({ page },
   await page.getByRole('link', { name: 'Ir al reto diario' }).click();
   await expect(page).toHaveURL('/#reto-diario');
   await expect(page.getByRole('region', { name: 'Reto diario', exact: true })).toBeFocused();
-  await page.getByRole('button', { name: 'Conocer los duelos' }).click();
-  await expect(dialog.getByRole('heading', { name: 'Duelos 1v1' })).toBeVisible();
-  await page.keyboard.press('Escape');
+  await page.getByRole('link', { name: 'Entrar a los duelos' }).click();
+  await expect(page.getByRole('heading', { name: 'Iniciar sesión' })).toBeVisible();
+  await page.goto('/');
   await page.getByRole('navigation').getByRole('link', { name: 'Clasificación' }).click();
   await expect(page).toHaveURL('/clasificacion');
   await expect(page.getByRole('heading', { name: 'Clasificación', exact: true })).toBeVisible();

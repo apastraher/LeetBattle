@@ -9,6 +9,7 @@ import { createEjerciciosRouter } from './ejercicios/router.js';
 import { createClasificacionRouter } from './clasificacion/router.js';
 import { createEnviosRouter } from './envios/router.js';
 import { createPerfilRouter } from './perfil/router.js';
+import { createDuelosRouter } from './duelos/router.js';
 
 export function createApp({ pool, sessionSecret, twoFactorAvailable = true, production = false, origin, authLimit, submissionLimit, avatarLimit }) {
   const app = express();
@@ -39,15 +40,17 @@ export function createApp({ pool, sessionSecret, twoFactorAvailable = true, prod
   });
   // El código puede ocupar 32 KiB; JSON escapa saltos, comillas y tabuladores.
   app.use('/api/envios', express.json({ limit: '256kb' }));
+  app.use('/api/duelos', express.json({ limit: '256kb' }));
   // La foto se envía en base64, con un límite específico sin ampliar los formularios.
   app.use('/api/perfil/avatar', express.json({ limit: '3mb' }));
   app.use(express.json({ limit: '16kb' }));
   const store = new PgStore({ pool, tableName: 'sesiones', createTableIfMissing: false });
-  app.use('/api', session({
+  const sessionMiddleware = session({
     name: 'leetbattle.sid', secret: sessionSecret, store,
     resave: false, saveUninitialized: false,
     cookie: { httpOnly: true, sameSite: 'lax', secure: production, maxAge: 7 * 24 * 60 * 60 * 1000, path: '/' },
-  }));
+  });
+  app.use('/api', sessionMiddleware);
   app.use('/api', async (req, res, next) => {
     if (!req.session.userId) return next();
     const user = (await pool.query('SELECT version_seguridad FROM public.usuarios WHERE id = $1', [req.session.userId])).rows[0];
@@ -63,6 +66,7 @@ export function createApp({ pool, sessionSecret, twoFactorAvailable = true, prod
   app.use('/api/ejercicios', createEjerciciosRouter({ pool }));
   app.use('/api/clasificacion', createClasificacionRouter({ pool }));
   app.use('/api/envios', createEnviosRouter({ pool, limit: submissionLimit }));
+  app.use('/api/duelos', createDuelosRouter({ pool }));
   app.use('/api', (_req, res) => res.status(404).json({ message: 'Ruta no encontrada.' }));
 
   const frontendPath = fileURLToPath(new URL('../../frontend/dist/', import.meta.url));
@@ -76,5 +80,5 @@ export function createApp({ pool, sessionSecret, twoFactorAvailable = true, prod
     console.error('Error de la API:', error.code || error.name);
     res.status(503).json({ message: 'El servicio no está disponible. Inténtalo de nuevo en unos instantes.' });
   });
-  return { app, store };
+  return { app, store, sessionMiddleware, allowedOrigins };
 }

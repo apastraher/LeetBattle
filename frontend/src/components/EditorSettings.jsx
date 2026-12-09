@@ -78,7 +78,7 @@ export default function EditorSettings({ profile, onChange }) {
       <div className="editor-save-footer">{error && <p className="form-error" role="alert">{error}</p>}{message && <p className="profile-success" role="status">{message}</p>}
         <div className="profile-form-footer"><div className="editor-reset-actions"><button type="button" className="text-link" disabled={busy || !changed} onClick={() => { setSettings({ ...profile.editor }); setMessage('Cambios descartados.'); setError(''); }}>Descartar cambios</button><button type="button" className="text-link" disabled={busy} onClick={() => { setSettings({ ...editorDefaults }); setMessage('Valores iniciales recuperados. Guarda para aplicarlos.'); }}>Restablecer valores</button></div><button className="primary-button bg-lb-accion text-lb-sobre-accion" disabled={busy}>{busy ? 'Guardando…' : 'Guardar preferencias'}</button></div>
       </div>
-      <p className="editor-settings-note">Tus preferencias se guardan en la cuenta y se aplican al abrir ejercicios en cualquier dispositivo. Quedan preparadas para los futuros duelos.</p>
+      <p className="editor-settings-note">Tus preferencias se guardan en la cuenta y se aplican a la práctica y a los duelos en cualquier dispositivo.</p>
     </form>
   </section>;
 }

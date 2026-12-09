@@ -13,7 +13,7 @@ export async function processNext(pool, evaluate = judge) {
       coalesce((SELECT json_agg(json_build_object('input', c.entrada, 'expected', c.salida_esperada) ORDER BY c.id)
         FROM public.casos_prueba c WHERE c.ejercicio_id = e.id), '[]'::json) AS tests
     FROM public.envios s JOIN public.ejercicios e ON e.id = s.ejercicio_id
-    WHERE s.veredicto = 'pendiente' AND s.duelo_id IS NULL ORDER BY s.enviado_en, s.id LIMIT 1`);
+    WHERE s.veredicto = 'pendiente' ORDER BY s.enviado_en, s.id LIMIT 1`);
   const submission = rows[0];
   if (!submission) return false;
   let result;
