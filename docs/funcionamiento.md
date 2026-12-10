@@ -1,0 +1,94 @@
+# Funcionamiento de la aplicación
+
+[Índice de documentación](README.md)
+
+## Pantallas
+
+| Ruta | Contenido |
+|---|---|
+| `/` | Presentación y reto diario. |
+| `/ejercicios` | Catálogo, filtros y consulta de enunciados. |
+| `/ejercicios/:id` | Práctica con editor y resultados. |
+| `/clasificacion` | Puestos, puntos, rangos y contadores. |
+| `/duelos` | Crear una sala, unirse y consultar partidas recientes; requiere sesión. |
+| `/duelos/:codigo` | Espera, presentación, partida y resultado; solo participantes. |
+| `/iniciar-sesion` y `/registro` | Acceso y creación de cuenta. |
+| `/cuenta` | Perfil, estadísticas, seguridad y editor. Las secciones se conservan en `?seccion=`. |
+
+La cabecera comparte navegación, selector de tema y menú de cuenta. En móvil la navegación principal se abre con el botón hamburguesa. El menú de perfil permite entrar en la cuenta o cerrar sesión; sin sesión ofrece acceso y registro. Sus controles admiten teclado y Escape.
+
+## Catálogo y reto diario
+
+La búsqueda por nombre o ID ignora mayúsculas y tildes; los filtros se conservan en la URL. Cada enunciado se consulta dentro de la web e incluye su origen, ejemplos y acceso a Resolver ejercicio. Los contadores se calculan sobre envíos reales.
+
+`retos_diarios` relaciona una fecha con un ejercicio. Se publica el último cuya fecha haya llegado en `Europe/Madrid`, y se mantiene hasta la siguiente publicación. Para programar otro, inserta su fecha y `ejercicio_id` en esa tabla.
+
+## Práctica y editor
+
+Se puede leer y escribir sin cuenta. Para enviar una solución se exige iniciar sesión; el acceso o registro vuelve al ejercicio y recupera el borrador de invitado si la cuenta no tiene uno propio. Cada solución usa una clase `Main`, sin paquete, con entrada y salida estándar.
+
+El borrador se guarda automáticamente por ejercicio y cuenta en ese navegador. El editor permite mover y redimensionar los paneles sin perder código, selección o historial de deshacer. En pantallas de hasta 64 rem, práctica y duelos muestran siempre **enunciado, código y resultado**; al ampliar la ventana se recupera la distribución de escritorio.
+
+| Atajo | Acción |
+|---|---|
+| Tab / Mayús+Tab | Añadir o quitar sangría; recorrer campos de plantillas. |
+| Ctrl+Espacio | Abrir sugerencias; Enter o Tab acepta y Esc cierra. |
+| Ctrl+Z / Ctrl+Mayús+Z | Deshacer y rehacer; Windows también admite Ctrl+Y. |
+| Ctrl+/ | Comentar o descomentar líneas. |
+| Alt+↑/↓ | Mover líneas; con Mayús se duplican. |
+| Mayús+Alt+F | Reindentar la selección. |
+| Ctrl+F / Ctrl+H | Buscar y sustituir. |
+| Ctrl+S | Guardar el borrador. |
+| Ctrl+Enter | Enviar la solución. |
+| Esc, después Tab | Salir del editor con el teclado. |
+
+Las sugerencias incluyen palabras Java y nombres del documento, además de plantillas `for`, `fori`, `foreach`, `sout`, `sysout`, `if`, `ifelse`, `while`, `main`, `psvm` y `trycatch`. También se insertan escribiendo el nombre exacto y pulsando Tab. Los campos enlazados se editan juntos; no se ofrecen plantillas dentro de comentarios ni cadenas. Son ayudas locales, sin un servidor de lenguaje que diagnostique errores antes de enviar. La pantalla incluye Atajos y plantillas Java.
+
+El resultado aparece al terminar la evaluación y se conservan los últimos veinte envíos propios del ejercicio. La práctica actualiza los contadores de envíos y correctos, pero no concede puntos de competición.
+
+## Duelos 1v1
+
+El creador elige una dificultad y comparte un código de doce caracteres. El servidor selecciona un ejercicio al azar entre los que tienen evaluación y pruebas privadas; lo oculta hasta que entra el rival. Solo se admite una sala activa por cuenta y un envío pendiente por jugador y duelo.
+
+Cuando entra el segundo jugador comienza una presentación de doce segundos: jugadores con foto, rango, puntos y puesto global; ruleta vertical del ejercicio; cuenta atrás e inicio simultáneo. Todo se sincroniza con el servidor. Recargar no reinicia la presentación; el movimiento reducido sustituye la animación por el nombre seleccionado.
+
+- No hay límite de tiempo.
+- Gana el primer envío correcto recibido por el servidor. Si quedan envíos anteriores pendientes, se espera su evaluación antes de confirmar el ganador.
+- Abandonar da la victoria al rival. Salir por enlaces, Atrás o cerrar sesión pide confirmación; rechazarla mantiene al jugador en la sala.
+- Cancelar una sala que espera rival la elimina y devuelve al listado, sin crear un resultado. Las otras pestañas reciben la cancelación.
+- Recargar o cerrar la pestaña muestra el aviso nativo de salida. Una desconexión o una recarga confirmada permite volver, sin declarar una derrota por un fallo de conexión.
+- Abrir Duelos con una sala activa recupera directamente esa sala. El borrador se guarda por cuenta y sala en ese navegador, separado del de práctica.
+
+Así va el duelo muestra los intentos y estados de ambos jugadores. Los nuevos envíos y cambios de veredicto generan avisos sin quitar el foco del editor. Una solución aceptada que espera envíos anteriores se indica como resultado en revisión.
+
+Al terminar aparece un diálogo con Has ganado el duelo o Has perdido el duelo, ganador y motivo. Cerrarlo deja un resumen permanente y Ver resultado; el aviso cerrado no vuelve a abrirse automáticamente al recargar en esa pestaña. El resultado se guarda una sola vez. **Esta versión no modifica los puntos por los duelos.**
+
+## Clasificación
+
+La tabla permite buscar alias, filtrar rangos y ordenar por puntos, envíos, correctos o usuario. Publica veinte jugadores por página y conserva filtros en la URL. Con sesión, Mi rango muestra jugadores del mismo nivel y el progreso al siguiente.
+
+El puesto global se calcula antes de filtrar; los empates en puntos comparten puesto y se ordenan de forma estable por alias e ID. Los contadores proceden de `envios` y solo `aceptado` cuenta como correcto. La foto pública se sustituye por iniciales cuando no hay ninguna, y por el avatar predeterminado si falla la carga.
+
+| Rango | Puntos |
+|---|---|
+| Bronce | 0–1.499 |
+| Plata | 1.500–2.999 |
+| Oro | 3.000–4.999 |
+| Diamante | 5.000–7.999 |
+| Maestro | 8.000 o más |
+
+Los mínimos se mantienen en `rangos` y la API los entrega a la interfaz.
+
+## Perfil
+
+El perfil permite editar alias, nombre y biografía, cambiar foto, consultar estadísticas y gestionar la [seguridad de la cuenta](seguridad.md). El nombre y la biografía solo se muestran en la cuenta propia; el correo es de solo lectura.
+
+Las estadísticas cuentan intentos, aceptados, ejercicios distintos resueltos, errores, dificultades y los diez envíos más recientes. La tasa de acierto excluye pendientes y errores internos. Repetir un aceptado aumenta el número de soluciones, pero el ejercicio solo cuenta una vez como resuelto.
+
+En Editor se prueban cuatro distribuciones (derecha, izquierda, arriba y abajo), letra de 12–24 px, sangría de 2/4/8 espacios, números de línea, ajuste de líneas largas y sugerencias. El ancho puede variar entre el 30 % y el 70 %, también con teclado. Se conserva lo escrito y el historial de deshacer mientras cambian las opciones.
+
+Guardar preferencias persiste los ajustes en PostgreSQL para práctica y duelos desde cualquier dispositivo. Descartar recupera lo guardado y Restablecer prepara los valores iniciales para guardarlos. La vista previa no cambia los borradores ni la distribución de un ejercicio. Los ajustes hechos durante la práctica se guardan localmente; Restablecer vuelve al perfil. Guardar nuevos valores del perfil sustituye la distribución anterior al abrir otro ejercicio. Ctrl+Espacio sigue funcionando aunque se desactiven las sugerencias automáticas.
+
+## Funciones pendientes
+
+La recuperación de contraseña por correo, la gestión de amigos y su clasificación, y la actualización de puntos por los duelos están pendientes. La interfaz indica esas limitaciones. El juez evalúa Java; añadir lenguajes requiere ampliar su implementación.

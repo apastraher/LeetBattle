@@ -1,0 +1,95 @@
+# API
+
+[Índice de documentación](README.md)
+
+La web envía JSON bajo `/api`, en el mismo origen, y usa una cookie de sesión `HttpOnly`. Las rutas privadas responden con `401` si falta una sesión válida. La API valida permisos y datos en el servidor; el navegador no accede directamente a PostgreSQL.
+
+## Autenticación
+
+| Método | Ruta | Función |
+|---|---|---|
+| POST | `/api/auth/register` | Crear usuario con `alias`, `email`, `password` y `confirmPassword` e iniciar sesión. |
+| POST | `/api/auth/login` | Verificar `identifier` (usuario o correo) y `password`. |
+| POST | `/api/auth/login/verify` | Completar el desafío de dos pasos con `{ code }`. |
+| GET | `/api/auth/me` | Recuperar el usuario autenticado. |
+| POST | `/api/auth/logout` | Invalidar la sesión y borrar la cookie. |
+
+Con dos pasos activo, la contraseña crea un desafío temporal, no una sesión con acceso privado. El cliente completa el acceso con el código del autenticador o uno de recuperación. Consulta [Seguridad](seguridad.md).
+
+## Perfil y seguridad
+
+Todas estas rutas requieren sesión y se limitan a la cuenta propia.
+
+| Método | Ruta | Función o datos |
+|---|---|---|
+| GET / POST | `/api/perfil` | Consultar o editar `alias`, `nombre` y `biografia`. |
+| GET | `/api/perfil/avatar` | Foto propia como WebP; `404` si no hay foto. |
+| POST | `/api/perfil/avatar` | Guardar `{ image: "data:image/png;base64,…" }` (también JPEG/WebP) o eliminar con `{ image: null }`. |
+| GET | `/api/perfil/estadisticas` | Estadísticas, veredictos, dificultades, rangos y actividad reciente. |
+| POST | `/api/perfil/editor` | Guardar preferencias del editor. |
+| POST | `/api/perfil/password` | `currentPassword`, `password`, `confirmPassword` y `code` si hay dos pasos. |
+| POST | `/api/perfil/2fa/setup` | Crear configuración temporal con `currentPassword`; devuelve `secret` y `qrCode` en PNG como data URL. |
+| POST | `/api/perfil/2fa/enable` | Confirmar con `code` y entregar códigos de recuperación. |
+| POST | `/api/perfil/2fa/cancel` | Invalidar la configuración temporal. |
+| POST | `/api/perfil/2fa/disable` | Desactivar con `currentPassword` y `code`. |
+| POST | `/api/perfil/sesiones/cerrar-otras` | Cerrar las otras sesiones con `currentPassword` y `code` si hay dos pasos. |
+
+Las preferencias del editor incluyen `fontSize`, `tabSize`, `lineNumbers`, `lineWrapping`, `autocomplete`, `layout` y `editorWidth`.
+
+## Ejercicios y práctica
+
+| Método | Ruta | Acceso y función |
+|---|---|---|
+| GET | `/api/ejercicios/reto-diario` | Público: último reto publicado y sus ejemplos. |
+| GET | `/api/ejercicios` | Público: catálogo y contadores de envíos y aceptados. |
+| GET | `/api/ejercicios/:id` | Público: enunciado, entrada, salida y ejemplos. |
+| POST | `/api/envios` | Con sesión: guardar `{ ejercicio_id, lenguaje: "java", codigo }` como pendiente y devolver el ID con HTTP `202`. |
+| GET | `/api/envios?ejercicio_id=:id` | Con sesión: últimos veinte envíos propios de práctica, sin publicar el código. |
+| GET | `/api/envios/:id` | Con sesión: resultado de un envío propio. |
+
+Las entradas privadas de las baterías nunca forman parte de las respuestas públicas. Los límites de evaluación y la cola se explican en [Juez y ejercicios](juez-ejercicios.md).
+
+## Clasificación
+
+| Método | Ruta | Función |
+|---|---|---|
+| GET | `/api/clasificacion` | Clasificación pública, ordenación y filtros. |
+| GET | `/api/clasificacion/:id/avatar?v=:version` | Foto pública; `404` si ya no existe esa versión. |
+
+Parámetros de clasificación:
+
+| Parámetro | Valores |
+|---|---|
+| `ambito` | `global` o `mi-rango`; este último requiere sesión. |
+| `rango` | `bronce`, `plata`, `oro`, `diamante` o `maestro`. |
+| `q` | Búsqueda por alias. |
+| `orden` | `puntos`, `envios`, `correctos` o `usuario`. |
+| `direccion` | `asc` o `desc`. |
+| `pagina` | Número de página, con veinte jugadores por página. |
+
+El puesto sigue siendo el global por puntos aunque se aplique otro orden o filtro. La pestaña Amigos es una función pendiente de la interfaz.
+
+## Duelos
+
+Todas las rutas requieren sesión. La lectura de una sala, sus envíos y su socket exige ser participante.
+
+| Método | Ruta | Función o datos |
+|---|---|---|
+| GET | `/api/duelos` | Hasta diez salas propias recientes; excluye las canceladas. |
+| POST | `/api/duelos` | Crear sala con `{ dificultad }`: `facil`, `media` o `dificil`. |
+| POST | `/api/duelos/unirse` | Unirse con `{ codigo }`. |
+| GET | `/api/duelos/:codigo` | Estado de la sala propia. |
+| POST | `/api/duelos/:codigo/envios` | Enviar `{ lenguaje: "java", codigo }`; responde con HTTP `202`. |
+| POST | `/api/duelos/:codigo/abandonar` | Cancelar la espera o abandonar una partida iniciada. |
+
+Una cancelación antes de que entre el rival elimina la sala y responde con `{ cancelado: true, codigo }`. Un abandono de una partida iniciada devuelve su resultado en `duelo`. No se guarda un resultado para una invitación cancelada.
+
+El servidor admite una sala activa por cuenta y dos participantes por sala. No acepta soluciones durante la presentación inicial ni después de finalizar. Las [reglas de la partida](funcionamiento.md#duelos-1v1) describen cómo decide el ganador.
+
+### WebSocket
+
+`/api/duelos/:codigo/events` es un canal de lectura con sesión, origen y pertenencia verificados. Publica el estado aproximadamente cada segundo y vuelve a comprobar la sesión y su versión de seguridad.
+
+Comparte jugadores, fotos públicas, rangos, puntos, puestos y actividad con autor, fecha y veredicto. Los mensajes y diagnósticos de cada solución siguen siendo privados de su autor. La cancelación se notifica para devolver las otras pestañas al listado.
+
+El navegador reconecta y consulta también la API cada cinco segundos como respaldo. El proxy de producción debe permitir el upgrade de esta ruta. Las operaciones de crear, unirse, enviar y abandonar se realizan por HTTP.

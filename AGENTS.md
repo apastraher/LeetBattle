@@ -73,6 +73,7 @@ Respeta la estructura que ya exista. Si el repositorio solo contiene la base de 
 - `db/` para las migraciones SQL y el script existente `db/migrar.sh`.
 - `judge/` para el juez, cuando empiece la fase de evaluación de código.
 - `docs/diseno/` para mockups y diagramas.
+- `docs/README.md` como índice y guía de estructura de la documentación. Mantén el README de la raíz breve, con presentación, arranque y enlaces; actualiza el detalle técnico en el documento de su tema.
 - Mantén el archivo de Docker Compose en la raíz.
 
 ### Reglas de implementación
