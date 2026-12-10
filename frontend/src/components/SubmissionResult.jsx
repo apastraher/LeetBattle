@@ -1,3 +1,4 @@
+import StatusIcon from './StatusIcon.jsx';
 export const verdictLabels = {
   pendiente: 'En cola de evaluación', aceptado: 'Solución aceptada', respuesta_incorrecta: 'Solución incorrecta',
   error_compilacion: 'Error de compilación', error_ejecucion: 'Error de ejecución',
@@ -11,7 +12,7 @@ export default function SubmissionResult({ submission }) {
     <div className="submission-result-body" role="status" aria-live="polite" aria-atomic="true">
       {submission ? <>
         <p className={`submission-verdict verdict-${verdictTone(submission.veredicto)}`}>
-          <span aria-hidden="true">{submission.veredicto === 'aceptado' ? '✓' : submission.veredicto === 'pendiente' ? '◷' : '!'}</span>
+          <span><StatusIcon type={submission.veredicto==='aceptado'?'success':submission.veredicto==='pendiente'?'pending':'error'}/></span>
           {verdictLabels[submission.veredicto] || 'Resultado no disponible'}
         </p>
         <p>{submission.mensaje || 'Tu solución está guardada. El resultado aparecerá aquí cuando termine la evaluación; puedes seguir editando o volver más tarde.'}</p>

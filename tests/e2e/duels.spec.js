@@ -30,7 +30,7 @@ test('dos jugadores: sala, conexión en tiempo real, borrador, envío evaluado y
     await pages[0].screenshot({path:info.outputPath('presentacion-rival.png'),fullPage:true});
     await expect(pages[0].locator('.duel-presentation')).toHaveAttribute('data-stage','roulette');
     await pages[1].screenshot({path:info.outputPath('ruleta-movil.png'),fullPage:true});
-    await pages[0].reload();
+    pages[0].once('dialog',d=>d.accept());await pages[0].reload();
     await expect(pages[0].locator('.duel-presentation')).toHaveAttribute('data-stage',/roulette|ready/);
     for(const page of pages){
       await expect(page.getByText('Conexión en tiempo real activa',{exact:true})).toBeVisible();
@@ -39,7 +39,7 @@ test('dos jugadores: sala, conexión en tiempo real, borrador, envío evaluado y
       expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
     }
     const editor=pages[0].getByRole('textbox',{name:'Código de la solución Java'});
-    await editor.fill('// Mi borrador de duelo');await pages[0].reload();
+    await editor.fill('// Mi borrador de duelo');pages[0].once('dialog',d=>d.accept());await pages[0].reload();
     await expect(editor).toContainText('Mi borrador de duelo');
     await expect(pages[1].getByRole('textbox',{name:'Código de la solución Java'})).not.toContainText('Mi borrador de duelo');
     // Un intento incorrecto del rival aparece en la actividad del otro jugador.
@@ -82,7 +82,7 @@ test('dos jugadores: sala, conexión en tiempo real, borrador, envío evaluado y
     await expect(pages[1].locator('.duel-roulette-track')).toHaveCSS('transition-duration','0s');
     await expect(pages[1].locator('.duel-selected-exercise')).toContainText('Ejercicio seleccionado:');
     await pages[1].getByRole('button',{name:'Abandonar duelo',exact:true}).click();
-    await pages[1].getByRole('dialog').getByRole('button',{name:'Confirmar',exact:true}).click();
+    await pages[1].getByRole('dialog').getByRole('button',{name:'Abandonar y salir',exact:true}).click();
     await expect(pages[0].getByText(`Ganador: ${users[0].alias} por abandono del rival`,{exact:true})).toBeVisible();
     await expect(pages[0].getByRole('dialog',{name:'Has ganado el duelo',exact:true})).toContainText('Tu rival ha abandonado');
     await expect(pages[1].getByRole('dialog',{name:'Has perdido el duelo',exact:true})).toContainText('Has abandonado');

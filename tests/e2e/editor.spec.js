@@ -187,6 +187,7 @@ test('distribuciones y autocompletado adaptables en ambos temas y con texto ampl
   for (const theme of ['oscuro', 'claro']) {
     if (theme === 'claro') await page.getByRole('button', { name: 'Cambiar a tema claro' }).click();
     for (const mode of ['Editor a la izquierda', 'Editor a la derecha', 'Paneles apilados']) {
+      await page.setViewportSize({ width: 1440, height: 900 });
       await page.getByRole('button', { name: mode, exact: true }).click();
       for (const width of [1440, 1046, 375]) {
         await page.setViewportSize({ width, height: 900 });
@@ -194,7 +195,9 @@ test('distribuciones y autocompletado adaptables en ambos temas y con texto ampl
         await expect(editor).toBeVisible();
       }
     }
+    await page.setViewportSize({ width: 1440, height: 900 });
     await page.getByRole('button', { name: 'Editor a la izquierda', exact: true }).click();
+    await page.setViewportSize({ width: 375, height: 900 });
     await page.locator('.editor-shortcuts summary').click();
     await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);

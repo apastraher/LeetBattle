@@ -35,7 +35,10 @@ export function attachDuelSockets(server,{pool,store,sessionMiddleware,allowedOr
           const {rows:[user]}=await pool.query('SELECT version_seguridad FROM public.usuarios WHERE id=$1',[ws.userId]);
           if(!session||session.userId!==ws.userId||!user||user.version_seguridad!==ws.version){ws.close(1008,'Sesión caducada.');continue;}
           if(ws.readyState===1)ws.send(JSON.stringify({duelo:await readDuel(pool,ws.code,ws.userId)}));
-        }catch{ws.close(1011,'No se puede actualizar la partida.');}
+        }catch(error){
+          if(error.status===404&&ws.readyState===1){ws.send(JSON.stringify({cancelado:true,codigo:ws.code}));ws.close(1000,'Sala cancelada.');}
+          else ws.close(1011,'No se puede actualizar la partida.');
+        }
       }
     }catch{for(const ws of wss.clients)ws.close(1011,'Servicio temporalmente no disponible.');}finally{busy=false;}
   },1000);

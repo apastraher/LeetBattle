@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { sessionExpiredEvent } from './api/http.js';
 import { auth } from './api/auth.js';
@@ -20,10 +20,14 @@ export default function App() {
   const [user, setUser] = useState(null);
   const [checking, setChecking] = useState(true);
   const [sessionError, setSessionError] = useState('');
+  const explicitLogout=useRef(false);
+  function loggedOut(){explicitLogout.current=true;setUser(null);setSessionError('');}
+  function authenticated(value){explicitLogout.current=false;setSessionError('');setUser(value);}
 
   useEffect(() => {
     function expireSession() {
       if (!user) return;
+      explicitLogout.current=false;
       setUser(null);
       setSessionError('La sesión ha caducado. Inicia sesión de nuevo.');
       const returnQuery = /^(?:\/ejercicios\/[1-9]\d{0,18}|\/duelos(?:\/[A-F0-9]{12})?)$/.test(pathname)
@@ -54,9 +58,9 @@ export default function App() {
       <Route path="/ejercicios" element={<><ExercisesPage user={user} onLogout={() => { setUser(null); setSessionError(''); }} />{sessionError && <p className="home-session-error form-error" role="alert">{sessionError}</p>}</>} />
       <Route path="/ejercicios/:id" element={<><PracticePage user={user} onLogout={() => { setUser(null); setSessionError(''); }} />{sessionError && <p className="home-session-error form-error" role="alert">{sessionError}</p>}</>} />
       <Route path="/clasificacion" element={<><RankingPage user={user} onLogout={() => { setUser(null); setSessionError(''); }} />{sessionError && <p className="home-session-error form-error" role="alert">{sessionError}</p>}</>} />
-      {['/duelos','/duelos/:code'].map(path=><Route key={path} path={path} element={user?<DuelsPage user={user} onLogout={()=>setUser(null)}/>:<Navigate to={`/iniciar-sesion?volver=${encodeURIComponent(pathname)}`} replace/>}/>)}
-      <Route path="/iniciar-sesion" element={user ? <Navigate to={destination} replace /> : authScreen(<AuthPage key="login" onAuthenticated={(value) => { setSessionError(''); setUser(value); }} />)} />
-      <Route path="/registro" element={user ? <Navigate to={destination} replace /> : authScreen(<AuthPage key="register" register onAuthenticated={(value) => { setSessionError(''); setUser(value); }} />)} />
+      {['/duelos','/duelos/:code'].map(path=><Route key={path} path={path} element={user?<DuelsPage user={user} onLogout={loggedOut}/>:<Navigate to={explicitLogout.current?'/iniciar-sesion':`/iniciar-sesion?volver=${encodeURIComponent(pathname)}`} replace/>}/>)}
+      <Route path="/iniciar-sesion" element={user ? <Navigate to={destination} replace /> : authScreen(<AuthPage key="login" onAuthenticated={authenticated} />)} />
+      <Route path="/registro" element={user ? <Navigate to={destination} replace /> : authScreen(<AuthPage key="register" register onAuthenticated={authenticated} />)} />
       <Route path="/cuenta" element={user ? <AccountPage user={user} onUserChange={setUser} onLogout={() => setUser(null)} /> : <Navigate to="/iniciar-sesion" replace />} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

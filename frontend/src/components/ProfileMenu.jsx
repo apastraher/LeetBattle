@@ -11,7 +11,7 @@ function MenuIcon({ logout = false }) {
   </svg>;
 }
 
-export default function ProfileMenu({ user, onLogout }) {
+export default function ProfileMenu({ user, onLogout, beforeLogout }) {
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -61,6 +61,7 @@ export default function ProfileMenu({ user, onLogout }) {
     setBusy(true);
     setError('');
     try {
+      if(beforeLogout&&!await beforeLogout())return;
       await auth.logout();
       onLogout();
       navigate('/iniciar-sesion', { replace: true });

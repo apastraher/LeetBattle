@@ -86,9 +86,11 @@ test('cancelación y recuperación de una sala al volver',async()=>{
   const duel=await create();const rooms=await agents[0].get('/api/duelos').expect(200);
   assert.equal(rooms.body.salas[0].codigo,duel.codigo);
   const result=await agents[0].post(`/api/duelos/${duel.codigo}/abandonar`).send({}).expect(200);
-  assert.equal(result.body.duelo.estado,'cancelado');
-  assert.equal(result.body.duelo.ejercicio_id,null);
-  await agents[1].post('/api/duelos/unirse').send({codigo:duel.codigo}).expect(409);
+  assert.equal(result.body.cancelado,true);
+  assert.equal((await pool.query('SELECT id FROM public.duelos WHERE codigo=$1',[duel.codigo])).rows.length,0);
+  await agents[0].get('/api/duelos/'+duel.codigo).expect(404);
+  assert.ok(!(await agents[0].get('/api/duelos')).body.salas.some(r=>r.codigo===duel.codigo));
+  await agents[1].post('/api/duelos/unirse').send({codigo:duel.codigo}).expect(404);
 });
 
 test('WebSocket exige origen, sesión y participante y se cierra al invalidar la sesión', {timeout:15000},async()=>{

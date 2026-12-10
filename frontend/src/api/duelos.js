@@ -5,6 +5,6 @@ export async function duelRequest(path='',body,signal) {
     headers:body===undefined?undefined:{'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body)}); }
   catch(error){if(error.name==='AbortError')throw error;throw new Error('No se puede conectar. Tu borrador se conserva; vuelve a intentarlo.');}
   const data=await response.json().catch(()=>({}));
-  if(!response.ok)throw new Error(data.message||'No se puede acceder a la sala.');
+  if(!response.ok)throw Object.assign(new Error(data.message||'No se puede acceder a la sala.'),{status:response.status});
   return data;
 }

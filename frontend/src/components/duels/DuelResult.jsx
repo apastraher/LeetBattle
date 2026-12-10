@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import DuelPlayer from './DuelPlayer.jsx';
+import StatusIcon from '../StatusIcon.jsx';
 
 export default function DuelResult({duel,user}) {
   const dialog=useRef(null);
@@ -17,11 +18,11 @@ export default function DuelResult({duel,user}) {
   function remember(){try{sessionStorage.setItem(key,'visto');}catch{ /* No es esencial para conservar el resultado. */ }}
   return <>
     <section className={`workspace-panel duel-outcome ${won?'duel-outcome-win':cancelled?'':'duel-outcome-loss'}`} aria-labelledby="duel-outcome-title">
-      <span className="duel-outcome-symbol" aria-hidden="true">{cancelled?'—':won?'✓':'×'}</span><div><h2 id="duel-outcome-title">{title}</h2><p>{explanation}</p><p>El resultado está guardado. La puntuación no cambia en esta versión.</p></div>
+      <span className="duel-outcome-symbol"><StatusIcon type={cancelled?'cancel':won?'success':'loss'}/></span><div><h2 id="duel-outcome-title">{title}</h2><p>{explanation}</p><p>El resultado está guardado. La puntuación no cambia en esta versión.</p></div>
       <button className="secondary-button" onClick={()=>dialog.current.showModal()}>Ver resultado</button>
     </section>
     <dialog ref={dialog} className={`duel-result-dialog ${won?'duel-result-win':cancelled?'':'duel-result-loss'}`} aria-labelledby="duel-result-title" aria-describedby="duel-result-explanation" onClose={remember}>
-      <p className="hero-eyebrow">Duelo finalizado</p><span className="duel-outcome-symbol" aria-hidden="true">{cancelled?'—':won?'✓':'×'}</span>
+      <p className="hero-eyebrow">Duelo finalizado</p><span className="duel-outcome-symbol"><StatusIcon type={cancelled?'cancel':won?'success':'loss'}/></span>
       <h2 id="duel-result-title">{title}</h2><p id="duel-result-explanation">{explanation}</p>
       {winner&&<><p className="duel-winner-label">Victoria para</p><DuelPlayer player={winner} userId={user.id}/></>}
       <p className="field-hint">El resultado se ha guardado. La puntuación no cambia en esta versión.</p>

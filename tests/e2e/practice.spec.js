@@ -105,7 +105,7 @@ test('sesión, envío real, corrección, recarga e historial persistente', async
     const editor = page.getByRole('textbox', { name: 'Código de la solución Java' });
     await editor.fill('public class Main { error }');
     await page.getByRole('button', { name: 'Enviar solución' }).click();
-    await expect(page.locator('.submission-verdict')).toHaveText('◷En cola de evaluación');
+    await expect(page.locator('.submission-verdict')).toHaveText('En cola de evaluación');
     await page.reload();
     await expect(page.locator('.submission-verdict')).toContainText('Error de compilación', { timeout: 60_000 });
     await expect(page.getByRole('button', { name: 'Editor a la izquierda', exact: true })).toHaveAttribute('aria-pressed', 'true');

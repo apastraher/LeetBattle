@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import useMediaQuery from '../hooks/useMediaQuery.js';
 
 const defaults = { side: 'right', stacked: false, editorWidth: 52.5 };
 const clamp = (value) => Math.min(70, Math.max(30, value));
@@ -27,6 +28,7 @@ function LayoutIcon({ mode }) {
 }
 
 export default function PracticePanels({ userId, preferences, layout: controlledLayout, onLayoutChange, hideControls = false, disabled = false, renderStatement, renderSolution }) {
+  const mobile=useMediaQuery('(max-width: 64rem)')&&!hideControls;
   const storageKey = `leetbattle:practica:paneles:${userId || 'invitado'}`;
   const initial = layoutFromPreferences(preferences);
   const defaultSignature = JSON.stringify(initial);
@@ -59,6 +61,7 @@ export default function PracticePanels({ userId, preferences, layout: controlled
     setResizing(false);
   }
   function handle(name) {
+    if(mobile)return null;
     return <button type="button" className="panel-drag-handle" draggable={!disabled} disabled={disabled} aria-label={`Mover ${name === 'statement' ? 'enunciado' : 'editor'}`}
       title="Arrastra hasta el otro panel o pulsa para intercambiar posiciones" aria-describedby="panel-layout-help"
       onClick={swapPanels}
@@ -112,7 +115,7 @@ export default function PracticePanels({ userId, preferences, layout: controlled
     }}><span aria-hidden="true" /></div>;
 
   return <>
-    {hideControls ? <p id="panel-layout-help" className="editor-preview-help">Arrastra o pulsa las asas para mover los paneles. <span className="resize-help">Arrastra el separador para ajustar el ancho.</span></p> : <div className="practice-customization">
+    {mobile?<p className="mobile-workspace-help">Enunciado, código y resultado. Tu distribución de escritorio se conserva.</p>:hideControls ? <p id="panel-layout-help" className="editor-preview-help">Arrastra o pulsa las asas para mover los paneles. <span className="resize-help">Arrastra el separador para ajustar el ancho.</span></p> : <div className="practice-customization">
       <div className="layout-options" role="group" aria-label="Distribución de los paneles">
         <span>Distribución</span>
         {[['left', 'Editor a la izquierda'], ['right', 'Editor a la derecha'], ['stacked', 'Paneles apilados']].map(([mode, label]) => <button key={mode}
@@ -126,10 +129,10 @@ export default function PracticePanels({ userId, preferences, layout: controlled
       <button type="button" disabled={disabled} className="text-link layout-reset" onClick={() => setLayout(initial)}>Restablecer</button>
       {!saved && <p className="layout-save-error" role="status">No se ha podido guardar la distribución en este navegador.</p>}
     </div>}
-    <div id="practice-panels" ref={grid} className="practice-layout" data-layout={layout.stacked ? 'stacked' : 'columns'}
+    <div id="practice-panels" ref={grid} className="practice-layout" data-layout={mobile||layout.stacked ? 'stacked' : 'columns'}
       data-resizing={resizing || undefined} data-dragging={dragging || undefined}
       style={{ '--practice-first-size': `${firstWidth}fr`, '--practice-second-size': `${100 - firstWidth}fr` }}>
-      {layout.side === 'left' ? [solution, separator, statement] : [statement, separator, solution]}
+      {!mobile&&layout.side === 'left' ? [solution, separator, statement] : [statement, separator, solution]}
     </div>
   </>;
 }

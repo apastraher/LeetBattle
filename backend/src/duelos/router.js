@@ -12,7 +12,7 @@ export function createDuelosRouter({ pool, limit=20 }) {
   router.use(async (_req,_res,next)=>{await settle(pool);next();});
   router.get('/',async(req,res)=>{
     const {rows}=await pool.query(`SELECT d.codigo,d.estado FROM public.duelos d JOIN public.participantes_duelo p ON p.duelo_id=d.id
-      WHERE p.usuario_id=$1 ORDER BY d.id DESC LIMIT 10`,[req.session.userId]);
+      WHERE p.usuario_id=$1 AND d.codigo IS NOT NULL AND d.estado<>'cancelado' ORDER BY d.id DESC LIMIT 10`,[req.session.userId]);
     res.json({salas:rows});
   });
   router.post('/',limiter,async(req,res)=>{
@@ -50,7 +50,7 @@ export function createDuelosRouter({ pool, limit=20 }) {
     const submission=await transaction(pool,async client=>{
       const duel=await readDuel(client,req.params.code,req.session.userId);
       const {rows:[state]}=await client.query('SELECT estado,inicio,clock_timestamp() AS ahora FROM public.duelos WHERE id=$1 FOR UPDATE',[duel.id]);
-      if(state.estado!=='en_curso'||state.ahora<state.inicio) fail(409,'Espera al inicio de la partida. Solo se puede enviar mientras esté en curso.');
+      if(!state||state.estado!=='en_curso'||state.ahora<state.inicio) fail(409,'Espera al inicio de la partida. Solo se puede enviar mientras esté en curso.');
       const {rows}=await client.query(`INSERT INTO public.envios(usuario_id,ejercicio_id,duelo_id,codigo,lenguaje,enviado_en)
         VALUES($1,$2,$3,$4,'java',clock_timestamp()) ON CONFLICT(duelo_id,usuario_id) WHERE duelo_id IS NOT NULL AND veredicto='pendiente'
         DO NOTHING RETURNING id`,[req.session.userId,duel.ejercicio_id,duel.id,codigo]);
@@ -60,15 +60,22 @@ export function createDuelosRouter({ pool, limit=20 }) {
     res.status(202).json({envio:submission});
   });
   router.post('/:code/abandonar',limiter,async(req,res)=>{
-    await transaction(pool,async client=>{
+    const result=await transaction(pool,async client=>{
       const duel=await readDuel(client,req.params.code,req.session.userId);
       const {rows:[state]}=await client.query('SELECT estado FROM public.duelos WHERE id=$1 FOR UPDATE',[duel.id]);
+      if(!state)return {cancelado:true,codigo:duel.codigo};
       if(!['en_espera','en_curso'].includes(state.estado))return;
+      if(state.estado==='en_espera'){
+        // Una invitación cancelada sin partida ni envíos no forma parte del historial.
+        await client.query('DELETE FROM public.participantes_duelo WHERE duelo_id=$1',[duel.id]);
+        await client.query('DELETE FROM public.duelos WHERE id=$1',[duel.id]);
+        return {cancelado:true,codigo:duel.codigo};
+      }
       const {rows:[rival]}=await client.query('SELECT usuario_id AS id FROM public.participantes_duelo WHERE duelo_id=$1 AND usuario_id<>$2',[duel.id,req.session.userId]);
       await client.query(`UPDATE public.duelos SET estado=$2,fin=greatest(inicio,clock_timestamp()),ganador_id=$3,motivo=$4 WHERE id=$1`,
         [duel.id,state.estado==='en_espera'?'cancelado':'finalizado',rival?.id||null,state.estado==='en_espera'?'cancelado':'abandono']);
     });
-    res.json({duelo:await readDuel(pool,req.params.code,req.session.userId)});
+    res.json(result||{duelo:await readDuel(pool,req.params.code,req.session.userId)});
   });
   router.use((error,_req,res,next)=>error.status?res.status(error.status).json({message:error.message}):next(error));
   return router;
