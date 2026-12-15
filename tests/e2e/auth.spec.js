@@ -23,6 +23,7 @@ test('registro, recarga, menú de perfil, cierre de sesión y acceso con un usua
     await expect(page.getByRole('img', { name: `Avatar de ${alias}` })).toBeVisible();
     const cookie = (await page.context().cookies()).find(({ name }) => name === 'leetbattle.sid');
     expect(cookie.httpOnly).toBe(true);
+    expect(cookie.expires).toBe(-1);
     await page.reload();
     await expect(page.getByRole('img', { name: `Avatar de ${alias}` })).toBeVisible();
     const trigger = page.getByRole('button', { name: 'Menú de perfil', exact: true });
@@ -80,13 +81,23 @@ test('registro, recarga, menú de perfil, cierre de sesión y acceso con un usua
     await page.getByLabel('Contraseña', { exact: true }).fill(password);
     await page.getByRole('button', { name: 'Mostrar contraseña', exact: true }).click();
     await expect(page.getByLabel('Contraseña', { exact: true })).toHaveAttribute('type', 'text');
+    await expect(page.getByLabel('Mantener la sesión iniciada', { exact: true })).not.toBeChecked();
+    await page.getByLabel('Mantener la sesión iniciada', { exact: true }).check();
     await page.getByRole('button', { name: 'Iniciar sesión', exact: true }).click();
     await expect(page.getByRole('img', { name: `Avatar de ${alias}` })).toBeVisible();
     await page.getByRole('button', { name: 'Menú de perfil', exact: true }).click();
+    const rememberedCookie = (await page.context().cookies()).find(({ name }) => name === 'leetbattle.sid');
+    expect(Math.abs(rememberedCookie.expires - Date.now() / 1000 - 7 * 86400)).toBeLessThan(10);
     await page.getByRole('menuitem', { name: 'Perfil', exact: true }).click();
     await expect(page.getByRole('heading', { name: alias, exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Cerrar sesión' }).click();
     await expect(page.getByRole('heading', { name: 'Iniciar sesión' })).toBeVisible();
+    await page.getByLabel('Usuario / Correo electrónico').fill(alias);
+    await page.getByLabel('Contraseña', { exact: true }).fill(password);
+    await expect(page.getByLabel('Mantener la sesión iniciada', { exact: true })).not.toBeChecked();
+    await page.getByRole('button', { name: 'Iniciar sesión', exact: true }).click();
+    await expect(page.getByRole('img', { name: `Avatar de ${alias}` })).toBeVisible();
+    expect((await page.context().cookies()).find(({ name }) => name === 'leetbattle.sid').expires).toBe(-1);
   } finally {
     // Solo se elimina el usuario de prueba creado por este caso.
     await pool.query("DELETE FROM public.sesiones WHERE sess->>'userId' IN (SELECT id::text FROM public.usuarios WHERE email = $1)", [email]);

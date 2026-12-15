@@ -9,7 +9,7 @@ La web envía JSON bajo `/api`, en el mismo origen, y usa una cookie de sesión 
 | Método | Ruta | Función |
 |---|---|---|
 | POST | `/api/auth/register` | Crear usuario con `alias`, `email`, `password` y `confirmPassword` e iniciar sesión. |
-| POST | `/api/auth/login` | Verificar `identifier` (usuario o correo) y `password`. |
+| POST | `/api/auth/login` | Verificar `identifier` (usuario o correo) y `password`; `rememberMe` es un booleano opcional, `false` por defecto. Con `true`, conserva la sesión durante siete días. |
 | POST | `/api/auth/login/verify` | Completar el desafío de dos pasos con `{ code }`. |
 | GET | `/api/auth/me` | Recuperar el usuario autenticado. |
 | POST | `/api/auth/logout` | Invalidar la sesión y borrar la cookie. |

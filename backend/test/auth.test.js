@@ -24,6 +24,7 @@ test('registro real, hash seguro, cookie HttpOnly y sesión persistente', async 
   assert.equal(result.body.user.password_hash, undefined);
   assert.match(result.headers['set-cookie'][0], /HttpOnly/);
   assert.match(result.headers['set-cookie'][0], /SameSite=Lax/);
+  assert.doesNotMatch(result.headers['set-cookie'][0], /Expires=|Max-Age=/i);
   const { rows } = await pool.query('SELECT password_hash FROM public.usuarios WHERE email = $1', [credentials.email]);
   assert.match(rows[0].password_hash, /^scrypt\$/);
   assert.notEqual(rows[0].password_hash, credentials.password);
@@ -50,6 +51,26 @@ test('acceso por correo y alias sin distinguir mayúsculas; regenera la sesión'
 test('rechaza duplicados sin distinguir mayúsculas', async () => {
   await request(app).post('/api/auth/register').send({ ...credentials, alias: credentials.alias.toUpperCase(), email: `other_${suffix}@example.com` }).expect(409);
   await request(app).post('/api/auth/register').send({ ...credentials, alias: `other_${suffix}`, email: credentials.email.toUpperCase() }).expect(409);
+});
+
+test('recordar sesión es opcional, dura siete días y se valida sin coerción', async () => {
+  const agent = request.agent(app);
+  const credentialsToSend = { identifier: credentials.alias, password: credentials.password };
+  for (const rememberMe of [undefined, false, true]) {
+    const response = await agent.post('/api/auth/login').send({ ...credentialsToSend, rememberMe }).expect(200);
+    const cookie = response.headers['set-cookie'][0];
+    if (rememberMe) {
+      const expiry = Date.parse(/Expires=([^;]+)/.exec(cookie)[1]);
+      assert.ok(Math.abs(expiry - Date.now() - 7 * 86400000) < 5000);
+    } else assert.doesNotMatch(cookie, /Expires=|Max-Age=/i);
+    await agent.get('/api/auth/me').expect(200);
+    const stored = (await pool.query("SELECT sess FROM public.sesiones WHERE sess->>'userId'=$1", [response.body.user.id])).rows;
+    assert.equal(stored.length, 1);
+    assert.equal(stored[0].sess.rememberMe, rememberMe === true);
+    await agent.post('/api/auth/logout').send({}).expect(200);
+    await request(app).get('/api/auth/me').set('Cookie', cookie.split(';')[0]).expect(401);
+  }
+  for (const rememberMe of ['true', 'false', 1, null]) await agent.post('/api/auth/login').send({ ...credentialsToSend, rememberMe }).expect(400);
 });
 
 test('el servidor valida datos aunque se omitan las comprobaciones del navegador', async () => {

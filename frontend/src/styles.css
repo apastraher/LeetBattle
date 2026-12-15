@@ -57,6 +57,9 @@ h2 { font-size: 1.5rem; line-height: 1.25; }
 
 .auth-shell { display: flex; flex-direction: column; align-items: center; padding: 2rem 1.5rem 4rem; }
 .brand-header { margin-bottom: 3.25rem; max-width: 100%; }
+.remember-session label { display: flex; align-items: center; gap: .75rem; cursor: pointer; }
+.remember-session input { flex-shrink: 0; width: 1.125rem; height: 1.125rem; accent-color: var(--color-accion); }
+.remember-session .field-hint { margin: .5rem 0 0; }
 .brand { display: inline-flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 1.5rem; max-width: 100%; text-decoration: none; font-family: "Space Grotesk", system-ui, sans-serif; font-weight: 700; font-size: 2.75rem; line-height: 1.2; }
 .brand > span:last-child { max-width: 100%; overflow-wrap: anywhere; }
 .brand-mark { width: 3rem; height: 3rem; display: grid; place-content: center; overflow: hidden; flex-shrink: 0; }

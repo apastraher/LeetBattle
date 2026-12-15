@@ -4,6 +4,7 @@ import { rateLimit } from 'express-rate-limit';
 import { validateLogin, validateRegistration } from './validation.js';
 import { consumeSecondFactor, secretVault } from './totp.js';
 import { publicUser } from './user.js';
+import { setSessionPersistence } from './session.js';
 
 const cookieName = 'leetbattle.sid';
 
@@ -17,10 +18,11 @@ export function createAuthRouter({ pool, sessionSecret, production = false, limi
   // Se verifica también una contraseña ficticia cuando el usuario no existe.
   const dummyHash = hashPassword('leetbattle-dummy-password');
 
-  async function startSession(req, user) {
+  async function startSession(req, user, rememberMe = false) {
     await new Promise((resolve, reject) => req.session.regenerate((err) => err ? reject(err) : resolve()));
     req.session.userId = user.id;
     req.session.securityVersion = user.version_seguridad ?? 0;
+    setSessionPersistence(req.session, rememberMe);
     await new Promise((resolve, reject) => req.session.save((err) => err ? reject(err) : resolve()));
   }
 
@@ -50,11 +52,11 @@ export function createAuthRouter({ pool, sessionSecret, production = false, limi
     if (!user || !matches) return res.status(401).json({ message: 'Correo o contraseña incorrectos' });
     if (user.totp_secreto) {
       await new Promise((resolve, reject) => req.session.regenerate((err) => err ? reject(err) : resolve()));
-      req.session.secondFactor = { userId: user.id, version: user.version_seguridad, expires: Date.now() + 5 * 60 * 1000 };
+      req.session.secondFactor = { userId: user.id, version: user.version_seguridad, expires: Date.now() + 5 * 60 * 1000, rememberMe: values.rememberMe };
       await new Promise((resolve, reject) => req.session.save((err) => err ? reject(err) : resolve()));
       return res.json({ requiresTwoFactor: true });
     }
-    await startSession(req, user);
+    await startSession(req, user, values.rememberMe);
     res.json({ user: publicUser(user) });
   });
 
@@ -65,7 +67,7 @@ export function createAuthRouter({ pool, sessionSecret, production = false, limi
     if (!user || user.version_seguridad !== challenge.version || !await consumeSecondFactor(pool, vault, user, req.body?.code)) {
       return res.status(401).json({ message: 'Código incorrecto, caducado o ya utilizado. Prueba con uno nuevo.' });
     }
-    await startSession(req, user);
+    await startSession(req, user, challenge.rememberMe);
     res.json({ user: publicUser(user) });
   });
 

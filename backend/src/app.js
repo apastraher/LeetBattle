@@ -48,7 +48,7 @@ export function createApp({ pool, sessionSecret, twoFactorAvailable = true, prod
   const sessionMiddleware = session({
     name: 'leetbattle.sid', secret: sessionSecret, store,
     resave: false, saveUninitialized: false,
-    cookie: { httpOnly: true, sameSite: 'lax', secure: production, maxAge: 7 * 24 * 60 * 60 * 1000, path: '/' },
+    cookie: { httpOnly: true, sameSite: 'lax', secure: production, path: '/' },
   });
   app.use('/api', sessionMiddleware);
   app.use('/api', async (req, res, next) => {

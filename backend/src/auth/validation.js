@@ -4,7 +4,8 @@ export function validateLogin(body) {
   const fields = {};
   if (!identifier || identifier.length > 254) fields.identifier = 'Introduce tu usuario o correo electrónico.';
   if (!password || password.length > 128) fields.password = 'Introduce tu contraseña.';
-  return { values: { identifier, password }, fields };
+  if (body?.rememberMe !== undefined && typeof body.rememberMe !== 'boolean') fields.rememberMe = 'Indica si quieres mantener la sesión iniciada.';
+  return { values: { identifier, password, rememberMe: body?.rememberMe === true }, fields };
 }
 
 export function validateRegistration(body) {

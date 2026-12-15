@@ -6,7 +6,7 @@
 
 El alias admite entre 3 y 24 letras, números o guiones bajos; la contraseña, entre 8 y 128 caracteres. Alias y correo son únicos sin distinguir mayúsculas. No hay cuentas de demostración precargadas.
 
-El registro guarda un hash scrypt con salt aleatoria, nunca la contraseña original. El acceso admite alias o correo y crea una sesión de servidor en `sesiones`, con cookie `HttpOnly`, `SameSite=Lax` y duración de siete días. Cerrar sesión invalida el registro y borra la cookie. No se guardan credenciales de acceso en `localStorage`.
+El registro guarda un hash scrypt con salt aleatoria, nunca la contraseña original. El acceso admite alias o correo y crea una sesión de servidor en `sesiones`, con cookie `HttpOnly` y `SameSite=Lax`. Por defecto, tanto el registro como el acceso usan una cookie de sesión del navegador, sin fecha de caducidad persistente. Al marcar «Mantener la sesión iniciada» en el acceso, la cookie dura siete días. La elección se conserva al completar dos pasos y al regenerar la sesión tras cambios de seguridad. Algunos navegadores pueden restaurar las cookies de sesión al recuperar ventanas: en equipos compartidos conviene cerrar sesión explícitamente. Cerrar sesión invalida el registro y borra la cookie. No se guardan credenciales de acceso en `localStorage`.
 
 La API valida datos, origen y permisos. En desarrollo admite `localhost` y `127.0.0.1` en el puerto y protocolo de `APP_ORIGIN`; en producción exige el origen exacto. Las cookies de producción requieren HTTPS. Consulta [Instalación](instalacion.md).
 

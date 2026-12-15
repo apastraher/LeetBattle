@@ -135,12 +135,14 @@ test('2FA: confirmación, acceso en dos fases, códigos de un uso, privacidad y 
   assert.notEqual(stored.totp_secreto, setup.secret);
   assert.ok(!stored.codigos_recuperacion.includes(enabled.recoveryCodes[0]));
   await other.get('/api/auth/me').expect(401);
-  const challenge = await other.post('/api/auth/login').send({ identifier: user.alias, password }).expect(200);
+  const challenge = await other.post('/api/auth/login').send({ identifier: user.alias, password, rememberMe: true }).expect(200);
+  assert.doesNotMatch(challenge.headers['set-cookie'][0], /Expires=/i);
   assert.equal(challenge.body.requiresTwoFactor, true);
   assert.equal(challenge.body.user, undefined);
   await other.get('/api/perfil').expect(401);
   await other.post('/api/auth/login/verify').send({ code }).expect(401);
-  await other.post('/api/auth/login/verify').send({ code: enabled.recoveryCodes[0] }).expect(200);
+  const verified = await other.post('/api/auth/login/verify').send({ code: enabled.recoveryCodes[0], rememberMe: false }).expect(200);
+  assert.match(verified.headers['set-cookie'][0], /Expires=/i);
   await other.get('/api/auth/me').expect(200);
   await other.post('/api/auth/logout').send({}).expect(200);
   await other.post('/api/auth/login').send({ identifier: user.alias, password }).expect(200);
@@ -159,6 +161,12 @@ test('2FA: confirmación, acceso en dos fases, códigos de un uso, privacidad y 
   assert.equal((await agent.get('/api/perfil')).body.profile.twoFactorEnabled, false);
   const normal = await other.post('/api/auth/login').send({ identifier: user.alias, password: 'Otra clave segura' }).expect(200);
   assert.equal(normal.body.user.id, user.id);
+  assert.doesNotMatch(normal.headers['set-cookie'][0], /Expires=/i);
+  for (const rememberMe of [true, false]) {
+    await other.post('/api/auth/login').send({ identifier: user.alias, password: 'Otra clave segura', rememberMe }).expect(200);
+    const renewed = await other.post('/api/perfil/sesiones/cerrar-otras').send({ currentPassword: 'Otra clave segura' }).expect(200);
+    assert.equal(/Expires=/i.test(renewed.headers['set-cookie'][0]), rememberMe);
+  }
 });
 
 test('cerrar otras sesiones exige reautenticación y conserva la actual', async () => {

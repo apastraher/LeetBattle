@@ -7,6 +7,7 @@ import { editorDefaults, validPreferences } from './validation.js';
 import { randomUUID } from 'node:crypto';
 import { publicUser } from '../auth/user.js';
 import { normalizeAvatar } from './avatar.js';
+import { setSessionPersistence } from '../auth/session.js';
 
 const profile = (user) => ({ ...publicUser(user),
   nombre: user.nombre, biografia: user.biografia, twoFactorEnabled: !!user.totp_secreto,
@@ -36,9 +37,11 @@ export function createPerfilRouter({ pool, sessionSecret, twoFactorAvailable = t
   }
   async function renew(req, version) {
     const id = req.account.id;
+    const rememberMe = req.session.rememberMe;
     await new Promise((resolve, reject) => req.session.regenerate((err) => err ? reject(err) : resolve()));
     req.session.userId = id;
     req.session.securityVersion = version;
+    setSessionPersistence(req.session, rememberMe);
     await new Promise((resolve, reject) => req.session.save((err) => err ? reject(err) : resolve()));
   }
   router.get('/', (req, res) => res.json({ profile: profile(req.account) }));

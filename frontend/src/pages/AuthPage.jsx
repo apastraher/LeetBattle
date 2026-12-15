@@ -9,6 +9,7 @@ export default function AuthPage({ register = false, onAuthenticated }) {
   const [busy, setBusy] = useState(false);
   const [twoFactor, setTwoFactor] = useState(false);
   const [code, setCode] = useState('');
+  const [rememberMe, setRememberMe] = useState(false);
   const alertRef = useRef(null);
   const recoveryRef = useRef(null);
   const navigate = useNavigate();
@@ -23,6 +24,7 @@ export default function AuthPage({ register = false, onAuthenticated }) {
     if (busy) return;
     const form = event.currentTarget;
     const values = Object.fromEntries(new FormData(form));
+    if (!register && !twoFactor) values.rememberMe = rememberMe;
     const nextErrors = {};
     if (register && values.password !== values.confirmPassword) nextErrors.confirmPassword = 'Las contraseñas no coinciden.';
     setErrors(nextErrors);
@@ -64,6 +66,7 @@ export default function AuthPage({ register = false, onAuthenticated }) {
             hint={register ? 'Entre 8 y 128 caracteres.' : undefined} error={errors.password} />
           {register && <Field id="confirmPassword" name="confirmPassword" label="Repite la contraseña" type="password"
             autoComplete="new-password" required maxLength={128} placeholder="Repite tu contraseña" error={errors.confirmPassword} />}
+          {!register && <div className="remember-session"><label><input type="checkbox" checked={rememberMe} onChange={(event) => setRememberMe(event.target.checked)} aria-describedby="remember-session-help" />Mantener la sesión iniciada</label><p id="remember-session-help" className="field-hint">Durante 7 días en este dispositivo. Sin marcar, se usa una sesión del navegador.</p></div>}
           </>}
         </fieldset>
         {twoFactor ? <button className="text-link recovery-link" type="button" disabled={busy} onClick={() => { setCode(''); setTwoFactor(false); setErrors({}); setMessage(''); }}>Volver al inicio de sesión</button>
