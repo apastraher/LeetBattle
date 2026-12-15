@@ -67,12 +67,12 @@ test('edita datos propios, valida alias y longitudes y no publica secretos', asy
 
 test('preferencias del editor persistentes por cuenta y validadas en servidor', async () => {
   const { agent, user } = await account();
-  const settings = { fontSize: 22, tabSize: 2, lineWrapping: false, lineNumbers: false, autocomplete: false, layout: 'left', editorWidth: 65 };
+  const settings = { fontSize: 22, tabSize: 2, lineWrapping: false, lineNumbers: false, autocomplete: false, layout: 'left', editorWidth: 65, rivalNotifications: false };
   await agent.post('/api/perfil/editor').send(settings).expect(200);
   const another = request.agent(app);
   await another.post('/api/auth/login').send({ identifier: user.alias, password }).expect(200);
   assert.deepEqual((await another.get('/api/perfil')).body.profile.editor, settings);
-  for (const changes of [{ fontSize: 100 }, { fontSize: '16' }, { tabSize: 3 }, { lineNumbers: 'false' }, { layout: 'invalid' }, { editorWidth: 71 }, { secret: true }, { constructor: true }]) {
+  for (const changes of [{ fontSize: 100 }, { fontSize: '16' }, { tabSize: 3 }, { lineNumbers: 'false' }, { rivalNotifications: 'false' }, { layout: 'invalid' }, { editorWidth: 71 }, { secret: true }, { constructor: true }]) {
     await agent.post('/api/perfil/editor').send({ ...settings, ...changes }).expect(400);
   }
   await agent.post('/api/perfil/editor').send({ ...settings, layout: 'stacked-left' }).expect(200);

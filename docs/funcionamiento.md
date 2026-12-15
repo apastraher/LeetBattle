@@ -61,7 +61,7 @@ Cuando entra el segundo jugador comienza una presentación de doce segundos: jug
 - Recargar o cerrar la pestaña muestra el aviso nativo de salida. En casual se puede volver sin plazo; las clasificatorias tienen un plazo de reconexión de sesenta segundos.
 - Abrir Duelos con una sala activa recupera directamente esa sala. El borrador se guarda por cuenta y sala en ese navegador, separado del de práctica.
 
-Así va el duelo muestra los intentos y estados de ambos jugadores. Los nuevos envíos y cambios de veredicto generan avisos sin quitar el foco del editor. Una solución aceptada que espera envíos anteriores se indica como resultado en revisión.
+Actividad del duelo muestra los intentos y estados de ambos jugadores. Los nuevos envíos y cambios de veredicto generan avisos sin quitar el foco del editor. En Perfil → Editor se pueden desactivar los avisos de envíos del rival; la preferencia se guarda por cuenta y la actividad sigue disponible. Los avisos propios, de conexión y del resultado se conservan. Una solución aceptada que espera envíos anteriores se indica como resultado en revisión.
 
 Al terminar aparece un diálogo con Has ganado el duelo o Has perdido el duelo, ganador, motivo y puntos anteriores y nuevos si es clasificatoria. Cerrarlo deja un resumen permanente y Ver resultado; el aviso cerrado no vuelve a abrirse automáticamente al recargar en esa pestaña. El resultado y sus puntos se guardan una sola vez. Si ambos se desconectan en clasificatoria, se muestra Duelo sin ganador.
 

@@ -3,7 +3,7 @@ import DuelPlayer from './DuelPlayer.jsx';
 import { verdictLabels } from '../SubmissionResult.jsx';
 
 const time=new Intl.DateTimeFormat('es-ES',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
-export default function DuelActivity({duel,user,connected}) {
+export default function DuelActivity({duel,user,connected,rivalNotifications=true}) {
   const seen=useRef(new Map());
   const initialized=useRef(false);
   const [notice,setNotice]=useState(null);
@@ -14,12 +14,12 @@ export default function DuelActivity({duel,user,connected}) {
     if(!initialized.current&&duel.estado==='en_curso'&&!activity.length)setNotice({id:'inicio',text:'El duelo ha comenzado.'});
     let latest;
     for(const item of [...activity].reverse()){
-      if(initialized.current&&seen.current.get(item.id)!==item.veredicto)latest=item;
+      if(initialized.current&&seen.current.get(item.id)!==item.veredicto&&(rivalNotifications||item.usuario_id===String(user.id)))latest=item;
       seen.current.set(item.id,item.veredicto);
     }
     initialized.current=true;
     if(latest)setNotice({id:`${latest.id}:${latest.veredicto}`,text:`${author(latest)} · Intento #${latest.id}: ${verdictLabels[latest.veredicto]}`,pending:latest.veredicto==='pendiente'});
-  },[activity]);
+  },[activity,rivalNotifications]);
   useEffect(()=>{if(!notice)return;const timeout=setTimeout(()=>setNotice(null),10000);return ()=>clearTimeout(timeout);},[notice]);
   const waiting=duel.estado==='en_curso'&&activity.some(s=>s.veredicto==='aceptado');
   const visible=expanded?activity:activity.slice(0,6);

@@ -1,4 +1,4 @@
-export const editorDefaults = { fontSize: 16, tabSize: 4, lineWrapping: true, autocomplete: true, lineNumbers: true, layout: 'right', editorWidth: 52.5 };
+export const editorDefaults = { fontSize: 16, tabSize: 4, lineWrapping: true, autocomplete: true, lineNumbers: true, layout: 'right', editorWidth: 52.5, rivalNotifications: true };
 export function validPreferences(value) {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
   const rules = {
@@ -7,6 +7,7 @@ export function validPreferences(value) {
     lineWrapping: (v) => typeof v === 'boolean',
     autocomplete: (v) => typeof v === 'boolean',
     lineNumbers: (v) => typeof v === 'boolean',
+    rivalNotifications: (v) => typeof v === 'boolean',
     layout: (v) => ['left', 'right', 'stacked', 'stacked-left'].includes(v),
     editorWidth: (v) => typeof v === 'number' && Number.isFinite(v) && v >= 30 && v <= 70,
   };

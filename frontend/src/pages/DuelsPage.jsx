@@ -22,10 +22,10 @@ const starter='import java.util.Scanner;\n\npublic class Main {\n    public stat
 function DuelPlayArea({duel,user,onRefresh,connected}) {
   const now=useDuelClock(duel,250);
   if(duel.estado==='en_curso'&&now<Date.parse(duel.inicio))return <DuelPresentation duel={duel} user={user}/>;
-  return <><DuelActivity duel={duel} user={user} connected={connected}/><DuelWorkspace duel={duel} user={user} onRefresh={onRefresh}/></>;
+  return <DuelWorkspace duel={duel} user={user} onRefresh={onRefresh} connected={connected}/>;
 }
 
-function DuelWorkspace({duel,user,onRefresh}) {
+function DuelWorkspace({duel,user,onRefresh,connected}) {
   const key=`leetbattle:duelo:${user.id}:${duel.codigo}:java`;
   const [initial]=useState(()=>{try{return localStorage.getItem(key)??starter;}catch{return starter;}});
   const [code,setCode]=useState(initial);
@@ -59,6 +59,7 @@ function DuelWorkspace({duel,user,onRefresh}) {
   }
   function change(value){setCode(value);try{localStorage.setItem(key,value);setSaved(true);}catch{setSaved(false);}}
   return <>
+    {preferences&&<DuelActivity duel={duel} user={user} connected={connected} rivalNotifications={preferences.rivalNotifications}/>}
     <div className="duel-clock" role="timer">{started?`${duel.fin?'Duración del duelo':'Tiempo transcurrido'}: ${String(Math.floor(seconds/60)).padStart(2,'0')}:${String(seconds%60).padStart(2,'0')} · ${duel.fin?'Finalizado':'Sin límite de tiempo'}`:`La partida empieza en ${Math.max(1,Math.ceil((Date.parse(duel.inicio)-serverNow)/1000))} segundos`}</div>
     {!exercise||!preferences?<section className="workspace-panel catalog-message">{error?<><p role="alert" className="form-error">{error}</p><button className="secondary-button" onClick={()=>setAttempt(a=>a+1)}>Volver a intentar</button></>:<p role="status">Preparando el ejercicio y tu editor…</p>}</section>:
       <PracticePanels userId={user.id} preferences={preferences} renderStatement={handle=><section className="workspace-panel statement-panel">

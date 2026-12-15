@@ -1,5 +1,5 @@
 import { apiFetch } from './http.js';
-export const editorDefaults = { fontSize: 16, tabSize: 4, lineWrapping: true, autocomplete: true, lineNumbers: true, layout: 'right', editorWidth: 52.5 };
+export const editorDefaults = { fontSize: 16, tabSize: 4, lineWrapping: true, autocomplete: true, lineNumbers: true, layout: 'right', editorWidth: 52.5, rivalNotifications: true };
 
 export async function profileRequest(path = '', body, signal) {
   let response;

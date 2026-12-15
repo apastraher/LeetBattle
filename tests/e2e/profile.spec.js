@@ -63,6 +63,7 @@ test('perfil completo, preferencias persistentes aplicadas a la práctica y esta
     await page.getByRole('button', { name: 'Editor a la izquierda', exact: true }).click();
     await page.getByLabel('Mostrar números de línea', { exact: true }).uncheck();
     await page.getByLabel('Abrir sugerencias al escribir', { exact: true }).uncheck();
+    await page.getByLabel('Mostrar avisos de los envíos del rival', { exact: true }).uncheck();
     await expect(preview).toHaveText('// El cambio conserva este texto');
     await expect(page.locator('.cm-lineNumbers')).toHaveCount(0);
     expect(await page.locator('.cm-editor').evaluate((node) => getComputedStyle(node).fontSize)).toBe('20px');
@@ -70,6 +71,7 @@ test('perfil completo, preferencias persistentes aplicadas a la práctica y esta
     await expect(page.getByRole('status')).toContainText('Preferencias guardadas');
     await page.reload();
     await expect(page.getByLabel('Tamaño de letra', { exact: true })).toHaveValue('20');
+    await expect(page.getByLabel('Mostrar avisos de los envíos del rival', { exact: true })).not.toBeChecked();
     const pool = new pg.Pool(config.database);
     let exercise;
     try { exercise = (await pool.query('SELECT id FROM public.ejercicios ORDER BY id LIMIT 1')).rows[0].id; }

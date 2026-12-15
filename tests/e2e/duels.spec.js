@@ -13,6 +13,7 @@ test('dos jugadores: sala, conexión en tiempo real, borrador, envío evaluado y
       const alias='duel_e2e_'+randomUUID().replaceAll('-','').slice(0,10);
       const response=await pages[i].request.post('http://127.0.0.1:5173/api/auth/register',{data:{alias,email:alias+'@example.test',password:'Prueba segura 123',confirmPassword:'Prueba segura 123'}});
       expect(response.status()).toBe(201);users.push((await response.json()).user);
+      if(i===1)expect((await pages[i].request.post('http://127.0.0.1:5173/api/perfil/editor',{data:{rivalNotifications:false}})).status()).toBe(200);
       await pages[i].goto('http://127.0.0.1:5173/duelos');
     }
     await pages[0].getByRole('button',{name:'Crear sala',exact:true}).click();
@@ -48,6 +49,14 @@ test('dos jugadores: sala, conexión en tiempo real, borrador, envío evaluado y
     await expect(pages[0].getByRole('list',{name:'Actividad de ambos jugadores'})).toContainText(users[1].alias+' ha enviado una solución');
     await expect(pages[0].getByRole('list',{name:'Actividad de ambos jugadores'})).toContainText('Error de compilación',{timeout:60000});
     await expect(pages[0].locator('.duel-notice')).toBeVisible();
+    // Los avisos propios siguen activos; el rival silenciado conserva su actividad.
+    await expect(pages[1].locator('.duel-notice')).toContainText('Tú · Intento');
+    await pages[1].getByRole('button',{name:'Cerrar aviso del duelo'}).click();
+    await editor.fill('public class Main { otro_error }');
+    await pages[0].getByRole('button',{name:'Enviar solución',exact:true}).click();
+    await expect(pages[0].locator('.submission-verdict')).toContainText('Error de compilación',{timeout:60000});
+    await expect(pages[1].getByRole('list',{name:'Actividad de ambos jugadores'})).toContainText(users[0].alias+' ha enviado una solución');
+    await expect(pages[1].locator('.duel-notice')).toHaveCount(0);
     const {rows:[exercise]}=await pool.query('SELECT e.id_en_fuente FROM public.duelos d JOIN public.ejercicios e ON e.id=d.ejercicio_id WHERE d.codigo=$1',[code]);
     const source=exercise.id_en_fuente==='116'?'import java.util.*; public class Main {public static void main(String[] a){int n=new Scanner(System.in).nextInt();while(n-->0)System.out.println("Hola mundo.");}}':await readFile(new URL(`../../judge/problems/${exercise.id_en_fuente}/Main.java`,import.meta.url),'utf8');
     await editor.fill(source);await pages[0].getByRole('button',{name:'Enviar solución',exact:true}).click();

@@ -65,6 +65,10 @@ export default function EditorSettings({ profile, onChange }) {
           <div className="editor-indent-control" role="group" aria-label="Sangría"><span>Sangría</span><div>{[2, 4, 8].map((size) => <button key={size} type="button" aria-pressed={settings.tabSize === size} onClick={() => update('tabSize', size)}>{size} espacios</button>)}</div></div>
         </div>
         <div className="editor-feature-options">{[['lineNumbers', 'Mostrar números de línea', '01 02'], ['lineWrapping', 'Ajustar líneas largas', '↵'], ['autocomplete', 'Abrir sugerencias al escribir', '{ }']].map(([key, label, icon]) => <label key={key}><span className="editor-feature-icon" aria-hidden="true">{icon}</span><span>{label}</span><input type="checkbox" aria-label={label} checked={settings[key]} onChange={(event) => update(key, event.target.checked)} /></label>)}</div>
+        <div><h3>Avisos de duelos</h3>
+        <div className="editor-feature-options"><label><span>Mostrar avisos de los envíos del rival</span><input type="checkbox" checked={settings.rivalNotifications} onChange={(event) => update('rivalNotifications', event.target.checked)} /></label></div>
+        <p className="field-hint">Puedes consultar sus envíos en la actividad del duelo aunque desactives los avisos.</p>
+        </div>
       </fieldset>
       <div className="editor-workspace">
         <div className="editor-preview-heading"><span>Vista previa</span><span>Java 21</span></div>
