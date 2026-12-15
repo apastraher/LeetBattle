@@ -853,6 +853,14 @@ img.ranking-avatar { display: block; height: 2.25rem; }
 .editor-save-footer { min-width:0; }
 .mobile-workspace-help { margin:0 0 1rem; color:var(--color-texto-secundario); font-size:.875rem; line-height:1.5; }
 .duel-lobby-notice { padding:1rem; background:var(--color-panel); border-left:3px solid var(--color-accion); line-height:1.5; }
+.ranked-search { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:1.5rem; }
+.ranked-search > div { flex:1 1 18rem; min-width:0; }
+.ranked-search .hero-eyebrow { margin-bottom:.75rem; }
+.ranked-search-actions { display:grid; justify-items:start; gap:.75rem; overflow-wrap:anywhere; }
+.ranked-search-actions p { margin:0; }
+.ranked-search-actions .primary-button { padding-inline:clamp(.75rem,4vw,1.5rem); }
+.duel-points { font-weight:600; overflow-wrap:anywhere; }
+.duel-rules summary { cursor:pointer; padding-block:.75rem; color:var(--color-texto); }
 @media (max-width:64rem) {
   .home-header { gap:.75rem; flex-wrap:wrap; }
   .home-header .home-brand { font-size:clamp(1.25rem,5vw,1.65rem); gap:.5rem; flex:1 0 auto; min-width:0; max-width:100%; justify-content:flex-start; }

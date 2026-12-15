@@ -23,9 +23,9 @@ export default function HomeModes() {
           <a className="mode-action" href="#reto-diario">Ir al reto diario <span aria-hidden="true">→</span></a>
         </article>
         <article className="mode-card">
-          <div className="mode-card-top"><span className="mode-icon"><ModeIcon type="duelos" /></span><span className="mode-label">Salas privadas</span></div>
+          <div className="mode-card-top"><span className="mode-icon"><ModeIcon type="duelos" /></span><span className="mode-label">Casual y clasificatoria</span></div>
           <h3>Dos rivales. Un desafío.</h3>
-          <p>Pon a prueba tu ingenio en duelos 1v1. El mismo problema y una carrera por la solución.</p>
+          <p>Busca un rival para subir en la clasificación o comparte una sala casual. El mismo problema y una carrera por la solución.</p>
           <Link className="mode-action" to="/duelos">Entrar a los duelos <span aria-hidden="true">→</span></Link>
         </article>
         <article className="mode-card">

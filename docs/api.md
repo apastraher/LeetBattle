@@ -75,10 +75,14 @@ Todas las rutas requieren sesión. La lectura de una sala, sus envíos y su sock
 
 | Método | Ruta | Función o datos |
 |---|---|---|
-| GET | `/api/duelos` | Hasta diez salas propias recientes; excluye las canceladas. |
-| POST | `/api/duelos` | Crear sala con `{ dificultad }`: `facil`, `media` o `dificil`. |
-| POST | `/api/duelos/unirse` | Unirse con `{ codigo }`. |
+| GET | `/api/duelos` | Hasta diez salas propias recientes con `modalidad` y estado de la búsqueda en `clasificatoria`; excluye las canceladas. |
+| POST | `/api/duelos` | Crear sala casual con `{ dificultad }`: `facil`, `media` o `dificil`. |
+| POST | `/api/duelos/unirse` | Unirse a una sala casual con `{ codigo }`. Clasificatorias: HTTP `403`. |
+| POST | `/api/duelos/clasificatoria/buscar` | Crear o recuperar la búsqueda y tratar de emparejar. Responde con `buscando`, `ticket`, `creado_en`, `servidor_ahora`, `margen`, `ampliada`, `ampliar_tras` y `reglas`, o con `{ buscando: false, codigo }` si hay partida. |
+| POST | `/api/duelos/clasificatoria/presencia` | Renovar una búsqueda existente con `{ ticket }` y tratar de emparejar. No crea entradas si el ticket caducó o se canceló. Recupera la partida asignada aunque haya finalizado. |
+| POST | `/api/duelos/clasificatoria/cancelar` | Cancelar la búsqueda propia; acepta `{ ticket }` para evitar cancelar otra posterior. Si ya hay partida asignada devuelve su `codigo`, sin rendirse. |
 | GET | `/api/duelos/:codigo` | Estado de la sala propia. |
+| POST | `/api/duelos/:codigo/presencia` | Renovar presencia del participante y devolver el estado; no revierte una derrota ya confirmada. |
 | POST | `/api/duelos/:codigo/envios` | Enviar `{ lenguaje: "java", codigo }`; responde con HTTP `202`. |
 | POST | `/api/duelos/:codigo/abandonar` | Cancelar la espera o abandonar una partida iniciada. |
 
@@ -86,10 +90,12 @@ Una cancelación antes de que entre el rival elimina la sala y responde con `{ c
 
 El servidor admite una sala activa por cuenta y dos participantes por sala. No acepta soluciones durante la presentación inicial ni después de finalizar. Las [reglas de la partida](funcionamiento.md#duelos-1v1) describen cómo decide el ganador.
 
+El estado incluye `modalidad` (`casual` o `clasificatoria`), `puntuado_en`, `reglas_puntuacion` y, por jugador, `puntos_antes`, `puntos_despues`, `conectado` y `reconectar_antes`. Los motivos de cierre son `solucion`, `abandono`, `desconexion` o `doble_desconexion`; este último no tiene ganador. Una búsqueda y una sala casual son excluyentes (HTTP `409`).
+
 ### WebSocket
 
 `/api/duelos/:codigo/events` es un canal de lectura con sesión, origen y pertenencia verificados. Publica el estado aproximadamente cada segundo y vuelve a comprobar la sesión y su versión de seguridad.
 
 Comparte jugadores, fotos públicas, rangos, puntos, puestos y actividad con autor, fecha y veredicto. Los mensajes y diagnósticos de cada solución siguen siendo privados de su autor. La cancelación se notifica para devolver las otras pestañas al listado.
 
-El navegador reconecta y consulta también la API cada cinco segundos como respaldo. El proxy de producción debe permitir el upgrade de esta ruta. Las operaciones de crear, unirse, enviar y abandonar se realizan por HTTP.
+El navegador reconecta y renueva la presencia por HTTP cada cinco segundos como respaldo. El socket usa ping/pong para conservar la presencia también con pestañas en segundo plano. El proxy de producción debe permitir el upgrade de esta ruta. Las operaciones de crear, unirse, buscar, cancelar, enviar y abandonar se realizan por HTTP.

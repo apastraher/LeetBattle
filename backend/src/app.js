@@ -11,7 +11,7 @@ import { createEnviosRouter } from './envios/router.js';
 import { createPerfilRouter } from './perfil/router.js';
 import { createDuelosRouter } from './duelos/router.js';
 
-export function createApp({ pool, sessionSecret, twoFactorAvailable = true, production = false, origin, authLimit, submissionLimit, avatarLimit }) {
+export function createApp({ pool, sessionSecret, twoFactorAvailable = true, production = false, origin, authLimit, submissionLimit, avatarLimit, duelLimit }) {
   const app = express();
   const allowedOrigins = new Set([origin]);
   if (!production && origin) {
@@ -66,7 +66,7 @@ export function createApp({ pool, sessionSecret, twoFactorAvailable = true, prod
   app.use('/api/ejercicios', createEjerciciosRouter({ pool }));
   app.use('/api/clasificacion', createClasificacionRouter({ pool }));
   app.use('/api/envios', createEnviosRouter({ pool, limit: submissionLimit }));
-  app.use('/api/duelos', createDuelosRouter({ pool }));
+  app.use('/api/duelos', createDuelosRouter({ pool, limit:duelLimit }));
   app.use('/api', (_req, res) => res.status(404).json({ message: 'Ruta no encontrada.' }));
 
   const frontendPath = fileURLToPath(new URL('../../frontend/dist/', import.meta.url));

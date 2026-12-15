@@ -19,9 +19,11 @@ Las instrucciones para ampliar las baterías y activar su comprobación con Dock
 
 ## API
 
-Las pruebas usan PostgreSQL real dentro de transacciones que se revierten al terminar. `TEST_DATABASE_URL` permite apuntarlas a otra base migrada. La configuración de prueba se mantiene fuera del frontend.
+Las pruebas usan PostgreSQL real. La mayoría revierte sus transacciones al terminar; las salas casuales usan varias conexiones y eliminan exclusivamente sus cuentas y partidas. Las clasificatorias crean una base temporal, aplican las migraciones y la eliminan al terminar, para que ninguna cuenta pueda emparejarse con jugadores de desarrollo. Requieren que el usuario PostgreSQL pueda crear bases, como el usuario local de Compose. `TEST_DATABASE_URL` permite apuntar las pruebas que lo admiten a otra base migrada, y sirve de conexión administrativa para las bases temporales. La configuración de prueba se mantiene fuera del frontend.
 
 Cubren autenticación, cookies y sesiones, unicidad y validación, límites de peticiones, perfil y dos pasos, fotos, catálogo, reto diario, clasificación, privacidad de envíos y duelos. En las salas comprueban concurrencia, pertenencia, cancelación, abandono, ausencia de caducidad por tiempo y orden de resultados.
+
+Las clasificatorias comprueban el emparejamiento concurrente, exclusión de salas casuales y búsquedas, preferencia por rivales cercanos, apertura a cualquier rango tras veinte segundos (también con un rival recién llegado o con más de 4.000 puntos de diferencia), tickets y cancelaciones, recuperación de partidas ya terminadas, cálculo según rival, puntuación única, reconexión, desconexión simple y doble, suelo cero y recuperación tras reiniciar la API. Se simula el paso del tiempo en registros de prueba para no esperar un minuto por escenario.
 
 ## Navegador
 
@@ -30,6 +32,8 @@ npm run test:e2e
 ```
 
 Playwright levanta la web si hace falta o reutiliza el servidor de desarrollo existente. Las pruebas crean cuentas con nombres aleatorios y eliminan exclusivamente sus envíos, partidas, cuentas y sesiones al terminar. Mantén `npm run judge` activo: algunos recorridos hacen envíos reales y esperan su evaluación.
+
+El recorrido de clasificatorias levanta además su API y Vite en puertos libres con una base temporal propia. No envía búsquedas a la web de desarrollo ni necesita el worker para comprobar rendición y desconexión.
 
 En Windows se usa Edge. En otros sistemas instala Chromium con `npx playwright install chromium`, o elige un canal mediante `PLAYWRIGHT_BROWSER_CHANNEL`.
 
@@ -41,6 +45,7 @@ Se verifican navegación, teclado y retorno del foco, errores recuperables, esta
 - Práctica: acceso tras autenticarse, borradores, distribución, deshacer, envío incorrecto corregido hasta obtener aceptación e historial tras recargar.
 - Perfil: datos, fotos, estadísticas, preferencias y configuración de dos pasos; las pruebas decodifican el QR con `jsqr`.
 - Duelos: dos navegadores, presentación, conexión en tiempo real, intentos, ganador persistente, cancelación de salas y confirmación al salir por enlaces, Atrás o cerrar sesión.
+- Clasificatorias: dos navegadores, búsqueda recuperada tras recargar, cancelación, emparejamiento automático, rendición, desconexión del navegador rival y desglose de puntos persistente, móvil y tema claro con texto al 200 %.
 
 Las capturas y trazas se guardan en `test-results/`; los informes, en `playwright-report/`. Ambas carpetas están ignoradas por Git. No copies sus archivos a `docs/diseno/` salvo que una captura tenga una finalidad documental concreta.
 

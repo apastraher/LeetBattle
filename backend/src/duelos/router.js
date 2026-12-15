@@ -2,7 +2,8 @@ import { Router } from 'express';
 import { randomBytes } from 'node:crypto';
 import { rateLimit } from 'express-rate-limit';
 import { sourceBytes } from '../envios/router.js';
-import { transaction, settle, readDuel, lockPlayer, validCode, fail, preparationSeconds } from './service.js';
+import { transaction, settle, settleInTransaction, readDuel, lockPlayer, validCode, fail, preparationSeconds, finishDuel } from './service.js';
+import { queueState, searchOpponent } from './matchmaking.js';
 
 export function createDuelosRouter({ pool, limit=20 }) {
   const router=Router();
@@ -11,9 +12,23 @@ export function createDuelosRouter({ pool, limit=20 }) {
     message:{message:'Has realizado muchas acciones. Espera un minuto e inténtalo de nuevo.'}});
   router.use(async (_req,_res,next)=>{await settle(pool);next();});
   router.get('/',async(req,res)=>{
-    const {rows}=await pool.query(`SELECT d.codigo,d.estado FROM public.duelos d JOIN public.participantes_duelo p ON p.duelo_id=d.id
+    const {rows}=await pool.query(`SELECT d.codigo,d.estado,d.modalidad FROM public.duelos d JOIN public.participantes_duelo p ON p.duelo_id=d.id
       WHERE p.usuario_id=$1 AND d.codigo IS NOT NULL AND d.estado<>'cancelado' ORDER BY d.id DESC LIMIT 10`,[req.session.userId]);
-    res.json({salas:rows});
+    res.json({salas:rows,clasificatoria:await queueState(pool,req.session.userId)});
+  });
+  const searchLimiter=rateLimit({windowMs:60000,limit:60,standardHeaders:'draft-8',legacyHeaders:false,
+    message:{message:'Espera unos segundos antes de volver a buscar.'}});
+  router.post('/clasificatoria/buscar',searchLimiter,async(req,res)=>{
+    res.json(await transaction(pool,client=>searchOpponent(client,req.session.userId,{start:true})));
+  });
+  router.post('/clasificatoria/presencia',searchLimiter,async(req,res)=>{
+    res.json(await transaction(pool,client=>searchOpponent(client,req.session.userId,{ticket:req.body?.ticket})));
+  });
+  router.post('/clasificatoria/cancelar',async(req,res)=>{
+    res.json(await transaction(pool,async client=>{
+      await client.query('DELETE FROM public.cola_clasificatoria WHERE usuario_id=$1 AND ($2::text IS NULL OR ticket::text=$2)',[req.session.userId,typeof req.body?.ticket==='string'?req.body.ticket:null]);
+      return queueState(client,req.session.userId,req.body?.ticket);
+    }));
   });
   router.post('/',limiter,async(req,res)=>{
     const difficulty=req.body?.dificultad||'facil';
@@ -35,8 +50,9 @@ export function createDuelosRouter({ pool, limit=20 }) {
     if(!validCode(code)) fail(400,'Introduce el código de 12 caracteres de la sala.');
     await transaction(pool,async client=>{
       const user=await lockPlayer(client,req.session.userId);
-      const {rows:[duel]}=await client.query('SELECT id,estado FROM public.duelos WHERE codigo=$1 FOR UPDATE',[code]);
+      const {rows:[duel]}=await client.query('SELECT id,estado,modalidad FROM public.duelos WHERE codigo=$1 FOR UPDATE',[code]);
       if(!duel) fail(404,'No existe una sala con ese código.');
+      if(duel.modalidad!=='casual')fail(403,'Las partidas clasificatorias solo se asignan desde el buscador.');
       if(duel.estado!=='en_espera') fail(409,'La sala ya ha empezado o ha terminado.');
       await client.query('INSERT INTO public.participantes_duelo(duelo_id,usuario_id,puesto,puntos_antes) VALUES($1,$2,2,$3)',[duel.id,req.session.userId,user.puntuacion]);
       await client.query("UPDATE public.duelos SET estado='en_curso',inicio=clock_timestamp()+$2*interval '1 second' WHERE id=$1",[duel.id,preparationSeconds]);
@@ -44,6 +60,14 @@ export function createDuelosRouter({ pool, limit=20 }) {
     res.json({duelo:await readDuel(pool,code,req.session.userId)});
   });
   router.get('/:code',async(req,res)=>res.json({duelo:await readDuel(pool,req.params.code,req.session.userId)}));
+  router.post('/:code/presencia',async(req,res)=>{
+    await transaction(pool,async client=>{
+      const duel=await readDuel(client,req.params.code,req.session.userId);
+      if(duel.estado==='en_curso')await client.query(`UPDATE public.participantes_duelo SET ultima_presencia=clock_timestamp()
+        WHERE duelo_id=$1 AND usuario_id=$2`,[duel.id,req.session.userId]);
+    });
+    res.json({duelo:await readDuel(pool,req.params.code,req.session.userId)});
+  });
   router.post('/:code/envios',limiter,async(req,res)=>{
     const {codigo,lenguaje}=req.body||{};
     if(lenguaje!=='java'||typeof codigo!=='string'||!codigo.trim()||codigo.includes('\0')||Buffer.byteLength(codigo)>sourceBytes) fail(400,'Envía una solución Java de hasta 32 KiB, sin caracteres nulos.');
@@ -61,6 +85,7 @@ export function createDuelosRouter({ pool, limit=20 }) {
   });
   router.post('/:code/abandonar',limiter,async(req,res)=>{
     const result=await transaction(pool,async client=>{
+      await settleInTransaction(client);
       const duel=await readDuel(client,req.params.code,req.session.userId);
       const {rows:[state]}=await client.query('SELECT estado FROM public.duelos WHERE id=$1 FOR UPDATE',[duel.id]);
       if(!state)return {cancelado:true,codigo:duel.codigo};
@@ -72,8 +97,7 @@ export function createDuelosRouter({ pool, limit=20 }) {
         return {cancelado:true,codigo:duel.codigo};
       }
       const {rows:[rival]}=await client.query('SELECT usuario_id AS id FROM public.participantes_duelo WHERE duelo_id=$1 AND usuario_id<>$2',[duel.id,req.session.userId]);
-      await client.query(`UPDATE public.duelos SET estado=$2,fin=greatest(inicio,clock_timestamp()),ganador_id=$3,motivo=$4 WHERE id=$1`,
-        [duel.id,state.estado==='en_espera'?'cancelado':'finalizado',rival?.id||null,state.estado==='en_espera'?'cancelado':'abandono']);
+      await finishDuel(client,duel.id,rival.id,'abandono');
     });
     res.json(result||{duelo:await readDuel(pool,req.params.code,req.session.userId)});
   });

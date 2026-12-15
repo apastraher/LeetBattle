@@ -53,6 +53,10 @@ docs/                  Documentación técnica y referencias de diseño
 
 El servidor determina el inicio y el ganador del duelo. Una solución aceptada posterior espera a los envíos anteriores pendientes antes de cerrar la partida. El resultado se guarda una sola vez.
 
+`duelos/matchmaking.js` gestiona la cola de clasificatorias y `duelos/rating.js` centraliza la fórmula de puntos. Las operaciones de duelos comparten un bloqueo transaccional asesor de PostgreSQL `(176215, 3)`, distinto del de migraciones y del worker. Así se serializan altas, emparejamientos y cierres, adecuados al volumen de este proyecto. El cierre y los cambios de puntos son atómicos; una transición ya finalizada no vuelve a puntuar. Las invitaciones mantienen la modalidad casual.
+
+La API mantiene una revisión periódica independiente de los clientes para resolver partidas y desconexiones. Antes de aceptar peticiones tras arrancar concede una nueva gracia de reconexión y elimina búsquedas previas. La presencia y las asignaciones se conservan en PostgreSQL; el navegador no decide las penalizaciones.
+
 ## Persistencia y datos públicos
 
 La cookie de sesión identifica una sesión de servidor guardada en PostgreSQL. `localStorage` conserva el tema, borradores y ajustes locales de paneles; no contiene credenciales de acceso. Las preferencias de la cuenta se guardan en la base de datos y se recuperan desde otros dispositivos.

@@ -7,7 +7,7 @@ Mi TFG de DAW: una web para practicar programación en Java y competir en duelos
 - Catálogo de ejercicios, ejemplos y reto diario.
 - Editor Java con borradores y preferencias por cuenta.
 - Evaluación de soluciones con un juez aislado en Docker.
-- Duelos mediante salas privadas, con intentos y resultados en tiempo real.
+- Duelos casuales por invitación y clasificatorias con emparejamiento, puntos y resultados en tiempo real.
 - Clasificación, perfil, estadísticas y verificación en dos pasos.
 - Temas claro y oscuro y diseño adaptable a móvil.
 

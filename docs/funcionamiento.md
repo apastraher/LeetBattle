@@ -50,18 +50,49 @@ El resultado aparece al terminar la evaluación y se conservan los últimos vein
 
 El creador elige una dificultad y comparte un código de doce caracteres. El servidor selecciona un ejercicio al azar entre los que tienen evaluación y pruebas privadas; lo oculta hasta que entra el rival. Solo se admite una sala activa por cuenta y un envío pendiente por jugador y duelo.
 
+**Las salas por invitación son casuales:** ganar, perder, rendirse o desconectarse nunca modifica los puntos. Para competir por puntos se utiliza Buscar rival en la partida clasificatoria.
+
 Cuando entra el segundo jugador comienza una presentación de doce segundos: jugadores con foto, rango, puntos y puesto global; ruleta vertical del ejercicio; cuenta atrás e inicio simultáneo. Todo se sincroniza con el servidor. Recargar no reinicia la presentación; el movimiento reducido sustituye la animación por el nombre seleccionado.
 
 - No hay límite de tiempo.
 - Gana el primer envío correcto recibido por el servidor. Si quedan envíos anteriores pendientes, se espera su evaluación antes de confirmar el ganador.
 - Abandonar da la victoria al rival. Salir por enlaces, Atrás o cerrar sesión pide confirmación; rechazarla mantiene al jugador en la sala.
 - Cancelar una sala que espera rival la elimina y devuelve al listado, sin crear un resultado. Las otras pestañas reciben la cancelación.
-- Recargar o cerrar la pestaña muestra el aviso nativo de salida. Una desconexión o una recarga confirmada permite volver, sin declarar una derrota por un fallo de conexión.
+- Recargar o cerrar la pestaña muestra el aviso nativo de salida. En casual se puede volver sin plazo; las clasificatorias tienen un plazo de reconexión de sesenta segundos.
 - Abrir Duelos con una sala activa recupera directamente esa sala. El borrador se guarda por cuenta y sala en ese navegador, separado del de práctica.
 
 Así va el duelo muestra los intentos y estados de ambos jugadores. Los nuevos envíos y cambios de veredicto generan avisos sin quitar el foco del editor. Una solución aceptada que espera envíos anteriores se indica como resultado en revisión.
 
-Al terminar aparece un diálogo con Has ganado el duelo o Has perdido el duelo, ganador y motivo. Cerrarlo deja un resumen permanente y Ver resultado; el aviso cerrado no vuelve a abrirse automáticamente al recargar en esa pestaña. El resultado se guarda una sola vez. **Esta versión no modifica los puntos por los duelos.**
+Al terminar aparece un diálogo con Has ganado el duelo o Has perdido el duelo, ganador, motivo y puntos anteriores y nuevos si es clasificatoria. Cerrarlo deja un resumen permanente y Ver resultado; el aviso cerrado no vuelve a abrirse automáticamente al recargar en esa pestaña. El resultado y sus puntos se guardan una sola vez. Si ambos se desconectan en clasificatoria, se muestra Duelo sin ganador.
+
+### Emparejamiento clasificatorio
+
+Buscar rival incorpora la cuenta a una cola persistida en PostgreSQL. Se priorizan rivales dentro del margen preferente de ambos: empieza en ±250 puntos y aumenta otros 250 cada quince segundos, hasta ±4.000. Si **alguno** de los dos lleva veinte segundos esperando, pueden emparejarse aunque superen ese margen, sin límite de diferencia de puntos. Así, dos únicos jugadores de rangos distintos no esperan varios minutos ni quedan bloqueados por el tope de 4.000. Un jugador nuevo puede incorporarse al rival que ya haya cumplido la espera.
+
+Se elige primero un rival dentro del margen preferente si lo hay; después, la menor diferencia de puntuación y, en igualdad, la mayor espera. La interfaz indica cuándo la búsqueda se amplía a todos los rangos. El sondeo se realiza cada cinco segundos, por lo que la asignación puede llegar en el siguiente sondeo tras cumplir los veinte segundos. No se empareja una cuenta consigo misma ni se permite buscar y participar en una sala casual simultáneamente. La diferencia de nivel sigue determinando los puntos ganados y perdidos.
+
+El ejercicio se elige al azar entre todos los preparados para el juez, sin elegir dificultad. Los dos reciben el mismo ejercicio y la presentación sincronizada habitual. El código identifica la partida, pero no permite incorporarse a ella por invitación.
+
+El navegador renueva la búsqueda cada cinco segundos y la recupera al recargar. Sin presencia durante 45 segundos, la entrada caduca. Cancelarla antes de encontrar rival no resta puntos; si ya hay partida asignada, se abre esa partida. Los enlaces y cerrar sesión permiten cancelar la búsqueda mediante confirmación. Un sondeo atrasado no vuelve a crear una búsqueda cancelada, y su ticket permite recuperar una partida que ya haya terminado.
+
+### Puntuación
+
+La fórmula está centralizada en `backend/src/duelos/rating.js`. Usa una expectativa de victoria de tipo Elo, con una escala adaptada a los rangos existentes, sin un MMR oculto adicional:
+
+```text
+expectativa = 1 / (1 + 10 ^ ((puntos_rival - puntos_ganador) / 2000))
+premio = limitar(redondear(50 × (1 - expectativa)), 5, 45)
+```
+
+Se usan los puntos al empezar la partida. El ganador recibe el premio y el perdedor pierde la misma cantidad, con un mínimo total de cero puntos. Entre iguales son +25/−25. Por ejemplo, un jugador de 2.000 puntos gana 38 al vencer a uno de 3.000; si vence el de 3.000, gana 12. Los rangos y puestos se recalculan a partir de la nueva puntuación. Rendirse tiene el mismo efecto que perder por solución.
+
+La presencia se renueva por HTTP y por los latidos de una conexión WebSocket autenticada. Tras sesenta segundos sin presencia:
+
+- Si el rival sigue conectado, gana el 25 % del premio normal, redondeado y con mínimo de un punto. Quien se desconectó pierde el premio normal más diez puntos adicionales. Entre iguales: +6 y −35.
+- Si ambos agotan el plazo, no hay ganador ni premio. Cada uno pierde lo que perdería ante ese rival más diez puntos, sin bajar de cero.
+- Una solución aceptada cuyo orden ya permite confirmar ganador tiene prioridad sobre el cierre por desconexión.
+
+El servidor revisa las partidas incluso sin navegadores conectados. Al arrancar de nuevo o recuperarse de una caída de base de datos o una pausa prolongada, concede un plazo nuevo a las partidas activas y descarta las búsquedas antiguas. Los fallos del servicio no generan derrotas automáticas.
 
 ## Clasificación
 
@@ -91,4 +122,4 @@ Guardar preferencias persiste los ajustes en PostgreSQL para práctica y duelos 
 
 ## Funciones pendientes
 
-La recuperación de contraseña por correo, la gestión de amigos y su clasificación, y la actualización de puntos por los duelos están pendientes. La interfaz indica esas limitaciones. El juez evalúa Java; añadir lenguajes requiere ampliar su implementación.
+La recuperación de contraseña por correo y la gestión de amigos y su clasificación están pendientes. La interfaz indica esas limitaciones. El juez evalúa Java; añadir lenguajes requiere ampliar su implementación.
