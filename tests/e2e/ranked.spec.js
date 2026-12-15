@@ -90,8 +90,15 @@ test('clasificatoria: búsqueda, cancelación, rival automático, recarga y punt
     await expect(pages[1]).toHaveURL(/\/duelos\/[A-F0-9]{12}$/);
     const disconnectedCode=await pages[1].locator('.duel-room-code').textContent();
     await expect(pages[0]).toHaveURL(new RegExp(disconnectedCode+'$'),{timeout:15000});
-    // Cerrar el navegador rival y agotar su gracia termina la partida sin sus consultas.
+    await expect(pages[0].getByRole('textbox',{name:'Código de la solución Java'})).toBeVisible({timeout:20000});
+    // El aviso explica el plazo sin mostrar una hora exacta.
     await contexts[1].close();
+    await pool.query(`UPDATE public.participantes_duelo p SET ultima_presencia=clock_timestamp()-interval '25 seconds'
+      FROM public.duelos d WHERE d.id=p.duelo_id AND d.codigo=$1 AND p.usuario_id=$2`,[disconnectedCode,users[1].id]);
+    const warning=pages[0].getByText('Tu rival está sin conexión. La partida terminará si no vuelve en los 60 segundos de reconexión.',{exact:true});
+    await expect(warning).toBeVisible({timeout:10000});
+    await expect(warning).not.toContainText(/\d{1,2}:\d{2}/);
+    // Agotar la gracia termina la partida sin las consultas del rival.
     await pool.query(`UPDATE public.participantes_duelo p SET ultima_presencia=clock_timestamp()-interval '61 seconds'
       FROM public.duelos d WHERE d.id=p.duelo_id AND d.codigo=$1 AND p.usuario_id=$2`,[disconnectedCode,users[1].id]);
     await expect(pages[0].getByRole('dialog',{name:'Has ganado el duelo',exact:true})).toContainText('recompensa reducida');
