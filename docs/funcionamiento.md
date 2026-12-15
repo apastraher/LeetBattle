@@ -15,7 +15,7 @@
 | `/iniciar-sesion` y `/registro` | Acceso y creación de cuenta. |
 | `/cuenta` | Perfil, estadísticas, seguridad y editor. Las secciones se conservan en `?seccion=`. |
 
-La cabecera comparte navegación, selector de tema y menú de cuenta. En móvil la navegación principal se abre con el botón hamburguesa. El menú de perfil permite entrar en la cuenta o cerrar sesión; sin sesión ofrece acceso y registro. Sus controles admiten teclado y Escape.
+La cabecera comparte navegación, selector de tema y menú de cuenta. En móvil la navegación principal se abre con el botón hamburguesa. El menú de perfil permite entrar en la cuenta o cerrar sesión; sin sesión ofrece acceso y registro. Sus controles admiten teclado y Escape. Cambiar de sección en el perfil vuelve al principio de la página y enfoca el contenido, también al usar Atrás o Adelante.
 
 ## Catálogo y reto diario
 

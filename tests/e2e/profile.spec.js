@@ -102,6 +102,37 @@ test('perfil completo, preferencias persistentes aplicadas a la práctica y esta
   } finally { await clean(user); }
 });
 
+test('cambiar de sección del perfil vuelve arriba y enfoca el contenido en escritorio y móvil', async ({ page }) => {
+  let user;
+  try {
+    user = await register(page);
+    for (const width of [1440, 375]) {
+      await page.setViewportSize({ width, height: 700 });
+      await page.goto('/cuenta?seccion=editor');
+      await expect(page.getByRole('textbox', { name: 'Vista previa del editor Java' })).toBeVisible();
+      await page.evaluate(() => {
+        window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' });
+        document.querySelector('nav[aria-label="Secciones del perfil"] a[href="/cuenta?seccion=seguridad"]').focus({ preventScroll: true });
+      });
+      expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+      await page.keyboard.press('Enter');
+      await expect(page).toHaveURL(/seccion=seguridad$/);
+      await expect(page.locator('#contenido')).toBeFocused();
+      await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+      await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }));
+      expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+      await page.goBack();
+      await expect(page).toHaveURL(/seccion=editor$/);
+      await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+      await expect(page.locator('#contenido')).toBeFocused();
+    }
+    await page.goto('/cuenta');
+    await page.getByRole('button', { name: 'Gestionar seguridad', exact: true }).click();
+    await expect(page).toHaveURL(/seccion=seguridad$/);
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+  } finally { await clean(user); }
+});
+
 test('editor visual: arrastrar, ajustar ancho, descartar cambios y guardar editor arriba para la práctica', async ({ page }) => {
   let user;
   try {

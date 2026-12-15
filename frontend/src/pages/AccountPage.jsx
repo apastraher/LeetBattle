@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { auth } from '../api/auth.js';
 import { profileRequest } from '../api/perfil.js';
@@ -53,6 +53,16 @@ function ProfileForm({ profile, onChange }) {
 export default function AccountPage({ user, onUserChange, onLogout }) {
   const [search, setSearch] = useSearchParams();
   const section = sections.some(([id]) => id === search.get('seccion')) ? search.get('seccion') : 'perfil';
+  const contentRef = useRef(null);
+  useLayoutEffect(() => {
+    const previous = window.history.scrollRestoration;
+    window.history.scrollRestoration = 'manual';
+    return () => { window.history.scrollRestoration = previous; };
+  }, []);
+  useLayoutEffect(() => {
+    contentRef.current?.focus({ preventScroll: true });
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+  }, [section]);
   const [profile, setProfile] = useState(null);
   const [stats, setStats] = useState(null);
   const [error, setError] = useState('');
@@ -86,7 +96,7 @@ export default function AccountPage({ user, onUserChange, onLogout }) {
   const acceptance = evaluated ? Math.round(stats.totals.aceptados / evaluated * 100) : null;
 
   return <SiteLayout user={user} onLogout={onLogout}>
-    <main id="contenido" className="account-page" tabIndex={-1}>
+    <main ref={contentRef} id="contenido" className="account-page" tabIndex={-1}>
       <div className="catalog-heading"><div><h1>Mi perfil</h1></div><Link className="secondary-button" to="/ejercicios">Seguir practicando <span aria-hidden="true">↗</span></Link></div>
       <div className={`account-layout${section === 'editor' ? ' account-editor-layout' : ''}`}>
         <aside className="account-sidebar">
