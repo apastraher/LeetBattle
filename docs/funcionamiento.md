@@ -115,6 +115,14 @@ El puesto global se calcula antes de filtrar; los empates en puntos comparten pu
 
 Los mínimos se mantienen en `rangos` y la API los entrega a la interfaz.
 
+## Amigos y chat
+
+Con sesión, Amigos aparece en la navegación y el menú de perfil. Permite buscar por alias, enviar solicitudes, aceptar o rechazar las recibidas y cancelar las enviadas. Una pareja solo puede tener una solicitud o amistad, también si ambos la envían a la vez. La clasificación de amigos incluye las amistades aceptadas y al propio usuario, conservando el puesto global.
+
+Al seleccionar un amigo se abre el chat privado. Los mensajes se guardan en PostgreSQL, se actualizan cada tres segundos con la pestaña visible y se recuperan al recargar. Se muestran cincuenta mensajes al abrir y se puede consultar el historial anterior. Enter envía; Mayús+Enter añade un salto. El límite es de 2.000 caracteres. Un fallo conserva el texto y permite reintentar sin duplicar el envío. Los borradores se conservan en memoria al cambiar de conversación.
+
+La lista muestra los mensajes sin leer y la cabecera suma mensajes y solicitudes recibidas. La lectura se marca al recuperar los mensajes con el chat visible. En móvil se alterna entre la lista y la conversación con el botón de volver. Eliminar un amigo requiere confirmación y borra la conversación para ambos; se puede volver a solicitar amistad después.
+
 ## Perfil
 
 El perfil permite editar alias, nombre y biografía, cambiar foto, consultar estadísticas y gestionar la [seguridad de la cuenta](seguridad.md). El nombre y la biografía solo se muestran en la cuenta propia; el correo es de solo lectura.
@@ -127,4 +135,4 @@ Guardar preferencias persiste los ajustes en PostgreSQL para práctica y duelos 
 
 ## Funciones pendientes
 
-La recuperación de contraseña por correo y la gestión de amigos y su clasificación están pendientes. La interfaz indica esas limitaciones. El juez evalúa Java; añadir lenguajes requiere ampliar su implementación.
+La recuperación de contraseña por correo está pendiente. La interfaz indica esa limitación. El juez evalúa Java; añadir lenguajes requiere ampliar su implementación.

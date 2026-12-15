@@ -29,8 +29,8 @@ export const auth = {
   logout: () => request('logout', {}),
 };
 
-// Solo se permite volver a una ruta local conocida de práctica o duelos.
+// Solo se permite volver a una ruta local conocida.
 export function authDestination(search) {
   const destination = new URLSearchParams(search).get('volver') || '';
-  return /^(?:\/ejercicios\/[1-9]\d{0,18}|\/duelos(?:\/[A-F0-9]{12})?)$/.test(destination) ? destination : '/';
+  return /^(?:\/amigos|\/ejercicios\/[1-9]\d{0,18}|\/duelos(?:\/[A-F0-9]{12})?)$/.test(destination) ? destination : '/';
 }

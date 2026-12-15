@@ -53,4 +53,6 @@ La clasificación publica ID, alias, puntos, rango, puesto global, contadores y 
 
 Los envíos y sus diagnósticos se consultan con sesión y permiso de su autor. En duelos se comparte el autor, la fecha y el veredicto necesarios para seguir la partida, pero no la solución del rival. Los casos privados nunca se entregan al navegador.
 
+Las solicitudes y amistades solo son visibles para sus participantes. Únicamente el destinatario acepta una solicitud. El chat requiere amistad aceptada en cada petición; terceros no pueden consultar, enviar ni marcar mensajes. Los mensajes se representan como texto, sin interpretar HTML. Las lecturas no pueden apuntar a mensajes de otra conversación ni retroceder. Eliminar una amistad revoca el acceso y borra sus mensajes para ambos participantes. Las escrituras se limitan por cuenta y están protegidas por las mismas comprobaciones de origen y sesión que el resto de la API.
+
 El [juez](juez-ejercicios.md) ejecuta el código del jugador en contenedores temporales con límites, sin red ni acceso a secretos, PostgreSQL o Docker. Las credenciales de la aplicación permanecen fuera del frontend y `.env` está ignorado por Git.

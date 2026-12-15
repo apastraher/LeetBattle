@@ -80,15 +80,8 @@ test('búsqueda literal, paginación sin duplicados y validación de filtros', a
   for (const query of ['orden=password_hash', 'orden[]=puntos', 'direccion=drop', 'pagina=0', 'pagina=1e2', 'pagina=10000000', 'rango=falso', 'ambito=privado', `q=${'a'.repeat(65)}`, 'q[]=a']) {
     await request(app).get(`/api/clasificacion?${query}`).expect(400);
   }
-  await request(app).get('/api/clasificacion?ambito=amigos').expect(400);
+  await request(app).get('/api/clasificacion?ambito=amigos').expect(401);
   await request(app).get('/api/clasificacion?ambito=mi-rango').expect(401);
-});
-
-test('las rutas de solicitudes se han retirado', async () => {
-  await request(app).get('/api/amistades').expect(404);
-  await agents[0].post('/api/amistades').send({ alias: users[1].alias }).expect(404);
-  await agents[0].post('/api/amistades/1/aceptar').send({}).expect(404);
-  await agents[0].delete('/api/amistades/1').send({}).expect(404);
 });
 
 test('la clasificación publica la foto de cada jugador, sin sesión ni datos privados', async () => {

@@ -25,6 +25,8 @@ Cubren autenticación, cookies y sesiones, unicidad y validación, límites de p
 
 Las clasificatorias comprueban el emparejamiento concurrente, exclusión de salas casuales y búsquedas, preferencia por rivales cercanos, apertura a cualquier rango tras veinte segundos (también con un rival recién llegado o con más de 4.000 puntos de diferencia), tickets y cancelaciones, recuperación de partidas ya terminadas, cálculo según rival, puntuación única, reconexión, desconexión simple y doble, suelo cero y recuperación tras reiniciar la API. Se simula el paso del tiempo en registros de prueba para no esperar un minuto por escenario.
 
+Las amistades usan una base temporal para comprobar solicitudes cruzadas simultáneas, aceptación, rechazo y cancelación, privacidad del chat, reintentos sin duplicados, historial paginado, lecturas sin retroceso, clasificación de amigos y eliminación simultánea con un envío. No modifican las relaciones de desarrollo.
+
 ## Navegador
 
 ```powershell
@@ -43,6 +45,7 @@ Se verifican navegación, teclado y retorno del foco, errores recuperables, esta
 - Inicio: reto publicado, vista previa, acceso al ejercicio y reintento tras un fallo.
 - Ayuda: guía pública, preguntas con teclado, enlaces a secciones y acceso desde los resultados, temas y texto ampliado.
 - Clasificación: ordenación, paginación, rango personal, fotos públicas y privacidad.
+- Amigos: dos cuentas, solicitud y aceptación, chat persistente, texto literal, reintento tras perder la respuesta de un envío, mensajes sin leer, eliminación confirmada, ambos temas, móvil y texto al 200 %.
 - Práctica: acceso tras autenticarse, borradores, distribución, deshacer, envío incorrecto corregido hasta obtener aceptación e historial tras recargar.
 - Perfil: datos, fotos, estadísticas, preferencias, avisos del rival y vuelta al inicio al cambiar de sección o usar Atrás; configuración de dos pasos con QR decodificado con `jsqr`.
 - Duelos: dos navegadores, presentación, conexión en tiempo real, intentos, ganador persistente, cancelación de salas y confirmación al salir por enlaces, Atrás o cerrar sesión.

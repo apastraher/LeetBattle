@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import ThemeToggle from './ThemeToggle.jsx';
 import ProfileMenu from './ProfileMenu.jsx';
+import FriendsNotice from './FriendsNotice.jsx';
 
 export default function SiteLayout({ user, onLogout, beforeLogout, children }) {
   const [menuOpen,setMenuOpen]=useState(false);
@@ -29,6 +30,7 @@ export default function SiteLayout({ user, onLogout, beforeLogout, children }) {
           <NavLink to="/ejercicios">Ejercicios</NavLink>
           <NavLink to="/duelos">Duelos</NavLink>
           <NavLink to="/clasificacion">Clasificación</NavLink>
+          {user && <NavLink to="/amigos">Amigos <FriendsNotice /></NavLink>}
           <NavLink to="/ayuda">Ayuda</NavLink>
         </nav>
         <div className="home-header-actions">

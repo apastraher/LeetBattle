@@ -12,6 +12,7 @@ import RankingPage from './pages/RankingPage.jsx';
 import PracticePage from './pages/PracticePage.jsx';
 import DuelsPage from './pages/DuelsPage.jsx';
 import HelpPage from './pages/HelpPage.jsx';
+import FriendsPage from './pages/FriendsPage.jsx';
 import { authDestination } from './api/auth.js';
 
 export default function App() {
@@ -31,7 +32,7 @@ export default function App() {
       explicitLogout.current=false;
       setUser(null);
       setSessionError('La sesión ha caducado. Inicia sesión de nuevo.');
-      const returnQuery = /^(?:\/ejercicios\/[1-9]\d{0,18}|\/duelos(?:\/[A-F0-9]{12})?)$/.test(pathname)
+      const returnQuery = /^(?:\/amigos|\/ejercicios\/[1-9]\d{0,18}|\/duelos(?:\/[A-F0-9]{12})?)$/.test(pathname)
         ? `?volver=${encodeURIComponent(pathname)}` : '';
       navigate(`/iniciar-sesion${returnQuery}`, { replace: true });
     }
@@ -60,6 +61,7 @@ export default function App() {
       <Route path="/ejercicios/:id" element={<><PracticePage user={user} onLogout={() => { setUser(null); setSessionError(''); }} />{sessionError && <p className="home-session-error form-error" role="alert">{sessionError}</p>}</>} />
       <Route path="/clasificacion" element={<><RankingPage user={user} onLogout={() => { setUser(null); setSessionError(''); }} />{sessionError && <p className="home-session-error form-error" role="alert">{sessionError}</p>}</>} />
       <Route path="/ayuda" element={<HelpPage user={user} onLogout={loggedOut} />} />
+      <Route path="/amigos" element={user ? <FriendsPage user={user} onLogout={loggedOut} /> : <Navigate to={explicitLogout.current ? '/iniciar-sesion' : '/iniciar-sesion?volver=%2Famigos'} replace />} />
       {['/duelos','/duelos/:code'].map(path=><Route key={path} path={path} element={user?<DuelsPage user={user} onLogout={loggedOut} onUserChange={setUser}/>:<Navigate to={explicitLogout.current?'/iniciar-sesion':`/iniciar-sesion?volver=${encodeURIComponent(pathname)}`} replace/>}/>)}
       <Route path="/iniciar-sesion" element={user ? <Navigate to={destination} replace /> : authScreen(<AuthPage key="login" onAuthenticated={authenticated} />)} />
       <Route path="/registro" element={user ? <Navigate to={destination} replace /> : authScreen(<AuthPage key="register" register onAuthenticated={authenticated} />)} />

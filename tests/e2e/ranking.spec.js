@@ -43,7 +43,8 @@ test('clasificación real, ordenación, rangos, búsqueda y filtros al recargar'
   await page.getByRole('button', { name: 'Limpiar filtros' }).click();
   await expect(rows.first()).toBeVisible();
   await page.getByRole('button', { name: 'Amigos', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Amigos · Próximamente' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Amigos', exact: true })).toBeVisible();
+  await expect(page.getByText('Inicia sesión para consultar tus amigos.')).toBeVisible();
   await page.getByRole('button', { name: 'Mi rango', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Mi rango', exact: true })).toBeVisible();
 });
@@ -89,7 +90,8 @@ test('posición personal, progreso y filtro de mi rango', async ({ page }) => {
     await expect(page.locator('.ranking-self')).toHaveCount(1);
     await expect(page.getByRole('button', { name: 'Gestionar amigos' })).toHaveCount(0);
     await page.getByRole('button', { name: 'Amigos', exact: true }).click();
-    await expect(page.getByRole('heading', { name: 'Amigos · Próximamente' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Gestionar amigos' })).toBeVisible();
+    await expect(page.locator('.ranking-self')).toHaveCount(1);
     await expect(page.getByRole('button', { name: 'Enviar solicitud' })).toHaveCount(0);
   } finally {
     await pool.query(`DELETE FROM public.sesiones WHERE sess->>'userId' IN (SELECT id::text FROM public.usuarios WHERE alias = $1)`, [alias]);

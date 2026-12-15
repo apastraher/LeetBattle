@@ -20,7 +20,7 @@ export function createClasificacionRouter({ pool }) {
   router.get('/', async (req, res) => {
     const { ambito = 'global', rango = '', q = '', orden = 'puntos', direccion = 'desc', pagina = '1' } = req.query;
     if (Object.keys(req.query).some((key) => !['ambito', 'rango', 'q', 'orden', 'direccion', 'pagina'].includes(key))
-      || !['global', 'mi-rango'].includes(ambito)
+      || !['global', 'mi-rango', 'amigos'].includes(ambito)
       || typeof rango !== 'string' || typeof q !== 'string' || q.length > 64
       || typeof orden !== 'string' || !Object.hasOwn(orders, orden) || !['asc', 'desc'].includes(direccion)
       || typeof pagina !== 'string' || !/^[1-9]\d{0,6}$/.test(pagina)) {
@@ -53,7 +53,11 @@ export function createClasificacionRouter({ pool }) {
         WHERE ($2 = '' OR c.rango = $2)
           AND strpos(lower(c.alias), lower($3)) > 0
           AND ($4 = 'global'
-            OR ($4 = 'mi-rango' AND c.rango = (SELECT rango FROM clasificacion WHERE id = $1)))
+            OR ($4 = 'mi-rango' AND c.rango = (SELECT rango FROM clasificacion WHERE id = $1))
+            OR ($4 = 'amigos' AND (c.id = $1 OR EXISTS (
+              SELECT 1 FROM public.amistades a WHERE a.estado = 'aceptada'
+              AND ((a.solicitante_id = $1::bigint AND a.destinatario_id = c.id::bigint)
+                OR (a.destinatario_id = $1::bigint AND a.solicitante_id = c.id::bigint))))))
       ), pagina AS (
         SELECT * FROM filtrada ORDER BY ${orders[orden]} ${direccion}, puntuacion DESC, lower(alias), id::bigint
         LIMIT 20 OFFSET $5

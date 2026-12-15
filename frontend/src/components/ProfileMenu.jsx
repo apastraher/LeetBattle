@@ -95,6 +95,9 @@ export default function ProfileMenu({ user, onLogout, beforeLogout }) {
             <Link className="profile-menu-item" role="menuitem" tabIndex={-1} to="/cuenta" onClick={() => setOpen(false)}>
               <MenuIcon /><span>Perfil</span>
             </Link>
+            <Link className="profile-menu-item" role="menuitem" tabIndex={-1} to="/amigos" onClick={() => setOpen(false)}>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 21v-3a6 6 0 0 1 12 0v3M16 5a3 3 0 0 1 0 6M18 15a5 5 0 0 1 3 5"/></svg><span>Amigos</span>
+            </Link>
             <button className="profile-menu-item profile-logout" role="menuitem" tabIndex={-1} type="button"
               onClick={logout} aria-disabled={busy} aria-busy={busy}>
               <MenuIcon logout /><span>{busy ? 'Cerrando sesión…' : 'Cerrar sesión'}</span>

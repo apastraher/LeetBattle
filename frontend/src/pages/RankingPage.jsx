@@ -22,9 +22,8 @@ export default function RankingPage({ user, onLogout }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [attempt, setAttempt] = useState(0);
-  const friendsPending = scope === 'amigos';
-  const locked = !user && scope === 'mi-rango';
-  const apiParams = new URLSearchParams({ ambito: locked || friendsPending ? 'global' : scope, orden: order, direccion: direction, rango: rank, q: query, pagina: String(page) }).toString();
+  const locked = !user && scope !== 'global';
+  const apiParams = new URLSearchParams({ ambito: locked ? 'global' : scope, orden: order, direccion: direction, rango: rank, q: query, pagina: String(page) }).toString();
 
   useEffect(() => { document.title = 'Clasificación · LeetBattle'; }, []);
   useEffect(() => {
@@ -63,6 +62,7 @@ export default function RankingPage({ user, onLogout }) {
     <main id="contenido" className="exercises-content ranking-content" tabIndex={-1}>
       <div className="catalog-heading">
         <div><h1>Clasificación</h1></div>
+        {user && scope === 'amigos' && <Link className="secondary-button" to="/amigos">Gestionar amigos</Link>}
       </div>
       {me && <section className="ranking-personal" aria-label="Tu clasificación global">
         <div><span className="ranking-meta">Tu puesto global</span><strong>#{number.format(me.puesto)}</strong></div>
@@ -87,8 +87,7 @@ export default function RankingPage({ user, onLogout }) {
           <div className="ranking-scopes" role="group" aria-label="Ámbito de clasificación">
             {Object.entries(scopes).map(([value, label]) => <button key={value} aria-pressed={scope === value} onClick={() => update({ ambito: value === 'global' ? '' : value })}>{label}</button>)}
           </div>
-          {friendsPending ? <div className="catalog-message"><h2>Amigos · Próximamente</h2></div>
-            : locked ? <div className="catalog-message"><h2>Mi rango</h2><p>Inicia sesión para consultar tu rango.</p><Link className="secondary-button" to="/iniciar-sesion">Iniciar sesión</Link></div>
+          {locked ? <div className="catalog-message"><h2>{scopes[scope]}</h2><p>Inicia sesión para consultar {scope === 'amigos' ? 'tus amigos' : 'tu rango'}.</p><Link className="secondary-button" to="/iniciar-sesion">Iniciar sesión</Link></div>
             : <>
               <div className="catalog-toolbar ranking-toolbar">
                 <div className="catalog-search field"><label htmlFor="ranking-search">Buscar usuario</label><input id="ranking-search" type="search" value={query} maxLength={64} onChange={(event) => update({ q: event.target.value })} placeholder="Buscar por alias" /></div>

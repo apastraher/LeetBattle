@@ -60,14 +60,32 @@ Parámetros de clasificación:
 
 | Parámetro | Valores |
 |---|---|
-| `ambito` | `global` o `mi-rango`; este último requiere sesión. |
+| `ambito` | `global`, `mi-rango` o `amigos`; los dos últimos requieren sesión. |
 | `rango` | `bronce`, `plata`, `oro`, `diamante` o `maestro`. |
 | `q` | Búsqueda por alias. |
 | `orden` | `puntos`, `envios`, `correctos` o `usuario`. |
 | `direccion` | `asc` o `desc`. |
 | `pagina` | Número de página, con veinte jugadores por página. |
 
-El puesto sigue siendo el global por puntos aunque se aplique otro orden o filtro. La pestaña Amigos es una función pendiente de la interfaz.
+El puesto sigue siendo el global por puntos aunque se aplique otro orden o filtro. Amigos incluye al usuario actual y sus amistades aceptadas.
+
+## Amigos y chat
+
+Todas las rutas requieren sesión. Solo los dos participantes pueden gestionar su relación; aceptar corresponde al destinatario. Leer, enviar y marcar mensajes exige una amistad aceptada.
+
+| Método | Ruta | Función o datos |
+|---|---|---|
+| GET | `/api/amistades` | Amigos y solicitudes propias, con `amistad_id`, `enviada`, `sin_leer` y fecha del último mensaje. |
+| GET | `/api/amistades/resumen` | Cantidades de solicitudes recibidas y mensajes sin leer. |
+| GET | `/api/amistades/usuarios?q=:alias` | Buscar de 2 a 64 caracteres literales del alias; hasta veinte usuarios, sin incluirse a uno mismo. |
+| POST | `/api/amistades` | Enviar solicitud con `{ usuarioId }`, como cadena decimal. HTTP `409` si ya existe la relación. |
+| POST | `/api/amistades/:id/aceptar` | Aceptar una solicitud recibida. |
+| DELETE | `/api/amistades/:id` | Rechazar, cancelar o eliminar la amistad; también elimina sus mensajes. Envía `{}` como JSON. |
+| GET | `/api/amistades/:id/mensajes` | Últimos cincuenta mensajes en orden cronológico y `hayMas`. `antes=:id` pagina el historial; `despues=:id` recupera nuevos mensajes en orden ascendente. Los dos filtros son excluyentes. |
+| POST | `/api/amistades/:id/mensajes` | Enviar `{ contenido, claveCliente }`. Texto de hasta 2.000 caracteres y UUID del intento, reutilizado al reintentar para evitar duplicados. |
+| POST | `/api/amistades/:id/leidos` | Marcar lectura con `{ hasta }`, ID de un mensaje existente en esa conversación. La lectura solo avanza. |
+
+Las escrituras tienen un límite de sesenta peticiones por minuto y cuenta. El navegador consulta nuevos mensajes cada tres segundos mientras el chat esté visible; la lista se actualiza cada cinco segundos y el contador de la cabecera cada quince. Recuperar mensajes no los marca automáticamente como leídos.
 
 ## Duelos
 

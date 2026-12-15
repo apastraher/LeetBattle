@@ -32,6 +32,7 @@ backend/
   src/envios/          Validación e historial privado de envíos
   src/perfil/          Perfil, preferencias y seguridad
   src/duelos/          Salas, participantes, resultados y WebSocket
+  src/amistades/       Solicitudes, amistades y mensajes privados
   src/app.js           Express y protección de peticiones
   src/config.js        Configuración privada
   test/                Pruebas de API con PostgreSQL
@@ -56,6 +57,8 @@ El servidor determina el inicio y el ganador del duelo. Una solución aceptada p
 `duelos/matchmaking.js` gestiona la cola de clasificatorias y `duelos/rating.js` centraliza la fórmula de puntos. Las operaciones de duelos comparten un bloqueo transaccional asesor de PostgreSQL `(176215, 3)`, distinto del de migraciones y del worker. Así se serializan altas, emparejamientos y cierres, adecuados al volumen de este proyecto. El cierre y los cambios de puntos son atómicos; una transición ya finalizada no vuelve a puntuar. Las invitaciones mantienen la modalidad casual.
 
 La API mantiene una revisión periódica independiente de los clientes para resolver partidas y desconexiones. Antes de aceptar peticiones tras arrancar concede una nueva gracia de reconexión y elimina búsquedas previas. La presencia y las asignaciones se conservan en PostgreSQL; el navegador no decide las penalizaciones.
+
+Las amistades y sus mensajes usan HTTP con consultas periódicas. Los bloqueos de fila serializan aceptación, envío, lectura y eliminación por amistad. El índice único de pareja evita solicitudes cruzadas duplicadas; cada mensaje incorpora una clave de cliente para que reintentar no cree otro envío. Eliminar la amistad borra sus mensajes en cascada y revoca el acceso al chat.
 
 ## Persistencia y datos públicos
 

@@ -34,6 +34,8 @@ test('registro, recarga, menú de perfil, cierre de sesión y acceso con un usua
     await expect(page.locator('.profile-identity')).toContainText(alias);
     await expect(page.locator('.profile-identity')).toContainText(email);
     await page.keyboard.press('ArrowDown');
+    await expect(menu.getByRole('menuitem', { name: 'Amigos', exact: true })).toBeFocused();
+    await page.keyboard.press('ArrowDown');
     await expect(menu.getByRole('menuitem', { name: 'Cerrar sesión' })).toBeFocused();
     await page.keyboard.press('Escape');
     await expect(menu).not.toBeVisible();
