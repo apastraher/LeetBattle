@@ -50,7 +50,7 @@ test('perfil completo, preferencias persistentes aplicadas a la práctica y esta
     await page.getByLabel('Alias', { exact: true }).fill(alias);
     await page.getByRole('button', { name: 'Guardar perfil', exact: true }).click();
     await expect(page.getByRole('status')).toHaveText('Perfil actualizado.');
-    await expect(page.getByRole('heading', { name: `Hola, ${alias}` })).toBeVisible();
+    await expect(page.getByRole('heading', { name: alias, exact: true })).toBeVisible();
     await page.reload();
     await expect(page.getByLabel('Nombre (opcional)', { exact: true })).toHaveValue('Andoni');
     await expect(page.getByLabel('Sobre ti (opcional)', { exact: true })).toHaveValue('Preparando mi siguiente reto de Java.');
@@ -94,8 +94,8 @@ test('perfil completo, preferencias persistentes aplicadas a la práctica y esta
     await expect(page.locator('#practice-panels')).toHaveAttribute('data-layout', 'columns');
     expect(await page.locator('.cm-editor').evaluate((node) => getComputedStyle(node).fontSize)).toBe('16px');
     await page.goto('/cuenta?seccion=estadisticas');
-    await expect(page.getByRole('heading', { name: 'Tu actividad en números' })).toBeVisible();
-    await expect(page.getByText('Tu próxima solución empieza aquí.')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Estadísticas', exact: true })).toBeVisible();
+    await expect(page.locator('.profile-empty')).toContainText('Sin envíos.');
     expect(errors).toEqual([]);
   } finally { await clean(user); }
 });

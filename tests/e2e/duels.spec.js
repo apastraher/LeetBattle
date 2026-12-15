@@ -17,7 +17,7 @@ test('dos jugadores: sala, conexión en tiempo real, borrador, envío evaluado y
     }
     await pages[0].getByRole('button',{name:'Crear sala',exact:true}).click();
     await expect(pages[0].locator('.duel-room-code')).toBeVisible();code=await pages[0].locator('.duel-room-code').textContent();
-    await expect(pages[0].getByText('Esperando a que se una tu rival…',{exact:true})).toBeVisible();
+    await expect(pages[0].getByText('Esperando rival…',{exact:true})).toBeVisible();
     expect((await pages[1].request.get(`http://127.0.0.1:5173/api/duelos/${code}`)).status()).toBe(404);
     await pages[1].getByLabel('Código de sala',{exact:true}).fill(code);
     await pages[1].getByRole('button',{name:'Unirse a la sala',exact:true}).click();
@@ -33,8 +33,8 @@ test('dos jugadores: sala, conexión en tiempo real, borrador, envío evaluado y
     pages[0].once('dialog',d=>d.accept());await pages[0].reload();
     await expect(pages[0].locator('.duel-presentation')).toHaveAttribute('data-stage',/roulette|ready/);
     for(const page of pages){
-      await expect(page.getByText('Conexión en tiempo real activa',{exact:true})).toBeVisible();
       await expect(page.getByRole('textbox',{name:'Código de la solución Java'})).toBeVisible({timeout:20000});
+      await expect(page.getByText('En directo',{exact:true})).toBeVisible();
       await expect(page.getByText('Partida en curso',{exact:true})).toBeVisible();
       expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
     }
@@ -80,7 +80,7 @@ test('dos jugadores: sala, conexión en tiempo real, borrador, envío evaluado y
     await pages[1].getByRole('button',{name:'Unirse a la sala',exact:true}).click();
     await expect(pages[1].locator('.duel-presentation')).toHaveAttribute('data-stage','roulette');
     await expect(pages[1].locator('.duel-roulette-track')).toHaveCSS('transition-duration','0s');
-    await expect(pages[1].locator('.duel-selected-exercise')).toContainText('Ejercicio seleccionado:');
+    await expect(pages[1].locator('.duel-selected-exercise strong')).not.toBeEmpty();
     await pages[1].getByRole('button',{name:'Abandonar duelo',exact:true}).click();
     await pages[1].getByRole('dialog').getByRole('button',{name:'Abandonar y salir',exact:true}).click();
     await expect(pages[0].getByText(`Ganador: ${users[0].alias} por abandono del rival`,{exact:true})).toBeVisible();

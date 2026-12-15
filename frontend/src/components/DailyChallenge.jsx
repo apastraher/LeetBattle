@@ -26,14 +26,13 @@ export default function DailyChallenge() {
       <section id="reto-diario" className="daily-challenge" aria-labelledby="daily-title" aria-busy={loading} tabIndex={-1}>
         <span className="challenge-tape" aria-hidden="true" />
         <div className="challenge-heading"><h2 id="daily-title">Reto diario</h2><span aria-hidden="true">{'{ }'}</span></div>
-        {loading ? <p className="challenge-message" role="status">Preparando tu próximo reto…</p>
+        {loading ? <p className="challenge-message" role="status">Cargando reto…</p>
           : error ? <div className="challenge-message">
             <p className="form-error" role="alert">{error}</p>
             <button className="secondary-button" onClick={() => setAttempt(attempt + 1)}>Volver a intentar</button>
           </div>
             : reto && <>
               <div className="challenge-meta"><span className={`difficulty difficulty-${reto.dificultad}`}>{difficulties[reto.dificultad]}</span>
-                <span>Práctica de programación</span>
               </div>
               <h3>{reto.titulo}</h3>
               <ExerciseText className="challenge-description">{reto.enunciado}</ExerciseText>

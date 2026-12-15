@@ -67,11 +67,8 @@ export default function ExercisesPage({ user, onLogout }) {
       <main id="contenido" className="exercises-content" tabIndex={-1}>
         <div className="catalog-heading">
           <div>
-            <p className="hero-eyebrow">A tu ritmo, reto a reto</p>
             <h1>Ejercicios</h1>
-            <p>Encuentra tu próximo desafío y pon a prueba tu lógica.</p>
           </div>
-          <span className="catalog-total">Catálogo de práctica</span>
         </div>
         <div className="catalog-layout">
           <aside className="catalog-sidebar" aria-label="Filtros de ejercicios">
@@ -83,7 +80,6 @@ export default function ExercisesPage({ user, onLogout }) {
                 {!loading && !error && <span className="difficulty-count">{number.format(value ? exercises.filter((exercise) => exercise.dificultad === value).length : exercises.length)}</span>}
               </label>)}
             </fieldset>
-            <p className="catalog-help">Elige un nivel y consulta el enunciado de cualquier ejercicio.</p>
           </aside>
           <section className="catalog-panel" aria-label="Catálogo de ejercicios" aria-busy={loading}>
             <div className="catalog-toolbar">
@@ -109,11 +105,10 @@ export default function ExercisesPage({ user, onLogout }) {
                   </table>
                 </div>
                   : <div className="catalog-message"><h2>{exercises.length ? 'No hay coincidencias' : 'Todavía no hay ejercicios'}</h2>
-                    <p>{exercises.length ? 'Prueba con otro nombre o cambia la dificultad.' : 'Vuelve pronto para descubrir nuevos retos.'}</p>
+                    {exercises.length > 0 && <p>Prueba con otro nombre o dificultad.</p>}
                     {(query || difficulty) && <button className="secondary-button" onClick={() => setParams({}, { replace: true })}>Limpiar filtros</button>}
                   </div>}
             <div className="catalog-footnote">
-              <p>Los envíos y aciertos corresponden a LeetBattle.</p>
               <p>Ejercicios adaptados de ¡Acepta el reto! · Dificultad estimada por LeetBattle.</p>
             </div>
           </section>

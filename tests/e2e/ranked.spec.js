@@ -82,7 +82,10 @@ test('clasificatoria: búsqueda, cancelación, rival automático, recarga y punt
     await pages[0].getByRole('button',{name:'Buscar rival',exact:true}).click();
     await expect(pages[0].getByText('Buscando rival…',{exact:true})).toBeVisible();
     await pool.query("UPDATE public.cola_clasificatoria SET creado_en=clock_timestamp()-interval '21 seconds' WHERE usuario_id=$1",[users[0].id]);
-    await expect(pages[0].getByText('Búsqueda ampliada a todos los rangos. Priorizamos el rival más cercano.',{exact:true})).toBeVisible({timeout:10000});
+    await expect.poll(async()=>{
+      const response=await pages[0].request.get('/api/duelos');
+      return (await response.json()).clasificatoria?.ampliada;
+    },{timeout:10000}).toBe(true);
     await pages[1].getByRole('button',{name:'Buscar rival',exact:true}).click();
     await expect(pages[1]).toHaveURL(/\/duelos\/[A-F0-9]{12}$/);
     const disconnectedCode=await pages[1].locator('.duel-room-code').textContent();

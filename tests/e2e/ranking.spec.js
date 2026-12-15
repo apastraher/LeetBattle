@@ -45,7 +45,7 @@ test('clasificación real, ordenación, rangos, búsqueda y filtros al recargar'
   await page.getByRole('button', { name: 'Amigos', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Amigos · Próximamente' })).toBeVisible();
   await page.getByRole('button', { name: 'Mi rango', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Encuentra a jugadores de tu nivel' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Mi rango', exact: true })).toBeVisible();
 });
 
 test('clasificación adaptable, ambos temas, fuentes y teclado', async ({ page }, testInfo) => {

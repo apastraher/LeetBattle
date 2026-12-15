@@ -16,17 +16,16 @@ export default function DuelPresentation({duel,user}) {
   const progress=reduced?1:1-Math.pow(1-Math.max(0,Math.min(1,(elapsed-3)/5)),3);
   const players=[...duel.jugadores].sort((a,b)=>Number(b.id===String(user.id))-Number(a.id===String(user.id)));
   return <section ref={panel} tabIndex={-1} className="workspace-panel duel-presentation" aria-labelledby="duel-presentation-title" data-stage={stage}>
-    <p className="hero-eyebrow">{stage==='rival'?'01 · Conoce a tu rival':stage==='roulette'?'02 · El ejercicio del duelo':'03 · Todo listo'}</p>
-    <h2 id="duel-presentation-title">{stage==='rival'?'Ya tienes contrincante':stage==='roulette'?'¿Qué ejercicio toca?':'Este es el desafío'}</h2>
+    <h2 id="duel-presentation-title">{stage==='rival'?'Rival encontrado':stage==='roulette'?'Seleccionando ejercicio…':'Ejercicio seleccionado'}</h2>
     <div className="duel-matchup">{players.map((p,i)=><div className="duel-matchup-side" key={p.id}>{i===1&&<span className="duel-versus" aria-hidden="true">VS</span>}<DuelPlayer player={p} userId={user.id}/></div>)}</div>
-    {stage==='rival'?<p className="duel-presentation-caption">El mismo ejercicio para los dos. Sin límite de tiempo. Gana la primera solución correcta.</p>:<>
+    {stage==='rival'?<p className="duel-presentation-caption">Gana la primera solución correcta.</p>:<>
       <div ref={roulette} className="duel-roulette" aria-hidden="true"><div className="duel-roulette-marker"/>
         <div className="duel-roulette-track" style={{transform:`translateY(${-18*4*progress}rem)`}}>
           {Array.from({length:21},(_,i)=><div className={`duel-roulette-item${i===18?' duel-roulette-chosen':''}`} key={i}>{i===18?duel.ejercicio.titulo:candidates[i%candidates.length]?.titulo}</div>)}
         </div></div>
-      <p className="duel-selected-exercise" role="status">{stage==='ready'||reduced?<>Ejercicio seleccionado: <strong>{duel.ejercicio.titulo}</strong></>:'Los nombres se están desplazando…'}</p>
+      <p className="duel-selected-exercise" role="status">{stage==='ready'||reduced?<strong>{duel.ejercicio.titulo}</strong>:'Seleccionando…'}</p>
     </>}
-    <div className="duel-start-countdown" role="timer" aria-label="Tiempo hasta el inicio"><span>La partida comienza en</span><strong>{Math.ceil(left)}</strong><span>segundos · Inicio simultáneo</span></div>
+    <div className="duel-start-countdown" role="timer" aria-label="Tiempo hasta el inicio"><span>Comienza en</span><strong>{Math.ceil(left)}</strong><span>segundos</span></div>
     <p className="sr-only" role="status">{stage==='rival'?'Rival confirmado.':stage==='roulette'?'Selección del ejercicio en curso.':`Todo listo. El ejercicio es ${duel.ejercicio.titulo}.`}</p>
   </section>;
 }

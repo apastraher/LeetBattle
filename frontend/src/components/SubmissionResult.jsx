@@ -15,9 +15,9 @@ export default function SubmissionResult({ submission }) {
           <span><StatusIcon type={submission.veredicto==='aceptado'?'success':submission.veredicto==='pendiente'?'pending':'error'}/></span>
           {verdictLabels[submission.veredicto] || 'Resultado no disponible'}
         </p>
-        <p>{submission.mensaje || 'Tu solución está guardada. El resultado aparecerá aquí cuando termine la evaluación; puedes seguir editando o volver más tarde.'}</p>
+        <p>{submission.mensaje || 'Envío guardado. Pendiente de evaluación.'}</p>
         {submission.diagnostico && <details open><summary>Mensajes del compilador</summary><pre tabIndex={0}><code>{submission.diagnostico}</code></pre></details>}
-      </> : <><p className="result-placeholder">Tu próximo paso: probar tu solución.</p><p>Al enviar el código verás aquí si supera las pruebas del ejercicio.</p></>}
+      </> : <p className="result-placeholder">Sin envíos.</p>}
     </div>
   </section>;
 }

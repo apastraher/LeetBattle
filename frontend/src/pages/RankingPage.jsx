@@ -62,7 +62,7 @@ export default function RankingPage({ user, onLogout }) {
   return <SiteLayout user={user} onLogout={onLogout}>
     <main id="contenido" className="exercises-content ranking-content" tabIndex={-1}>
       <div className="catalog-heading">
-        <div><p className="hero-eyebrow">Cada punto cuenta</p><h1>Clasificación</h1><p>Encuentra tu posición y el próximo nivel al que quieres llegar.</p></div>
+        <div><h1>Clasificación</h1></div>
       </div>
       {me && <section className="ranking-personal" aria-label="Tu clasificación global">
         <div><span className="ranking-meta">Tu puesto global</span><strong>#{number.format(me.puesto)}</strong></div>
@@ -81,14 +81,14 @@ export default function RankingPage({ user, onLogout }) {
               <RankIcon rank={item.id} /><span><strong>{item.nombre}</strong><small>{number.format(item.puntos_minimos)}{ranks[index + 1] ? `–${number.format(ranks[index + 1].puntos_minimos - 1)}` : '+'} pts</small></span>
             </label>)}
           </fieldset>
-          <p className="catalog-help">Tu rango depende de tus puntos de clasificación. Los empates comparten puesto global.</p>
+          <p className="catalog-help">Los empates comparten puesto.</p>
         </aside>
         <section className="catalog-panel ranking-panel" aria-label="Clasificación de jugadores" aria-busy={loading}>
           <div className="ranking-scopes" role="group" aria-label="Ámbito de clasificación">
             {Object.entries(scopes).map(([value, label]) => <button key={value} aria-pressed={scope === value} onClick={() => update({ ambito: value === 'global' ? '' : value })}>{label}</button>)}
           </div>
-          {friendsPending ? <div className="catalog-message"><h2>Amigos · Próximamente</h2><p>La clasificación de amigos estará disponible cuando se incorpore esta función.</p></div>
-            : locked ? <div className="catalog-message"><h2>Encuentra a jugadores de tu nivel</h2><p>Inicia sesión para ver tu rango y a quienes lo comparten.</p><Link className="secondary-button" to="/iniciar-sesion">Iniciar sesión</Link></div>
+          {friendsPending ? <div className="catalog-message"><h2>Amigos · Próximamente</h2></div>
+            : locked ? <div className="catalog-message"><h2>Mi rango</h2><p>Inicia sesión para consultar tu rango.</p><Link className="secondary-button" to="/iniciar-sesion">Iniciar sesión</Link></div>
             : <>
               <div className="catalog-toolbar ranking-toolbar">
                 <div className="catalog-search field"><label htmlFor="ranking-search">Buscar usuario</label><input id="ranking-search" type="search" value={query} maxLength={64} onChange={(event) => update({ q: event.target.value })} placeholder="Buscar por alias" /></div>
@@ -115,7 +115,7 @@ export default function RankingPage({ user, onLogout }) {
                     {data?.paginas > 1 && <nav className="ranking-pagination" aria-label="Páginas de clasificación"><button className="secondary-button" disabled={page <= 1} onClick={() => update({ pagina: String(page - 1) })}>Anterior</button><span>Página {page} de {data.paginas}</span><button className="secondary-button" disabled={page >= data.paginas} onClick={() => update({ pagina: String(page + 1) })}>Siguiente</button></nav>}
                   </>}
             </>}
-          <div className="catalog-footnote"><p>El puesto se calcula por puntos; los envíos y correctos proceden de soluciones reales.</p></div>
+          <div className="catalog-footnote"><p>El puesto global depende de los puntos.</p></div>
         </section>
       </div>
     </main>

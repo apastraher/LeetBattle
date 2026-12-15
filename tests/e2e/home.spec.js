@@ -64,7 +64,7 @@ test('inicio adaptable en ambos temas, texto ampliado y teclado', async ({ page 
     for (const width of [1916, 1440, 991, 768, 375]) {
       await page.setViewportSize({ width, height: 812 });
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-      await expect(page.getByRole('heading', { name: 'Cada reto cuenta.' })).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'Modos de juego' })).toBeVisible();
       await page.screenshot({ path: testInfo.outputPath(`inicio-${theme}-${width}.png`), fullPage: true });
     }
     await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });

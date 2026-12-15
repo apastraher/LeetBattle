@@ -25,10 +25,10 @@ export default function DuelResult({duel,user}) {
       <button className="secondary-button" onClick={()=>dialog.current.showModal()}>Ver resultado</button>
     </section>
     <dialog ref={dialog} className={`duel-result-dialog ${won?'duel-result-win':cancelled?'':'duel-result-loss'}`} aria-labelledby="duel-result-title" aria-describedby="duel-result-explanation" onClose={remember}>
-      <p className="hero-eyebrow">Duelo finalizado</p><span className="duel-outcome-symbol"><StatusIcon type={cancelled?'cancel':won?'success':'loss'}/></span>
+      <span className="duel-outcome-symbol"><StatusIcon type={cancelled?'cancel':won?'success':'loss'}/></span>
       <h2 id="duel-result-title">{title}</h2><p id="duel-result-explanation">{explanation}</p>
       {winner&&<><p className="duel-winner-label">Victoria para</p><DuelPlayer player={winner} userId={user.id}/></>}
-      <p className="duel-points">{points}</p><p className="field-hint">El resultado y los puntos están guardados.</p>
+      <p className="duel-points">{points}</p>
       <div className="duel-result-actions"><button className="primary-button bg-lb-accion text-lb-sobre-accion" onClick={()=>dialog.current.close()}>Ver la partida</button><Link className="secondary-button" to="/duelos" onClick={remember}>Volver a duelos</Link></div>
     </dialog>
   </>;

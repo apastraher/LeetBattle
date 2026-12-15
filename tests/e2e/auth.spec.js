@@ -84,7 +84,7 @@ test('registro, recarga, menú de perfil, cierre de sesión y acceso con un usua
     await expect(page.getByRole('img', { name: `Avatar de ${alias}` })).toBeVisible();
     await page.getByRole('button', { name: 'Menú de perfil', exact: true }).click();
     await page.getByRole('menuitem', { name: 'Perfil', exact: true }).click();
-    await expect(page.getByRole('heading', { name: `Hola, ${alias}` })).toBeVisible();
+    await expect(page.getByRole('heading', { name: alias, exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Cerrar sesión' }).click();
     await expect(page.getByRole('heading', { name: 'Iniciar sesión' })).toBeVisible();
   } finally {

@@ -117,17 +117,17 @@ function PracticeWorkspace({ exercise, user }) {
             <JavaEditor initialValue={draft.code} onChange={changeCode} onSubmit={submit} preferences={preferences} />
           </Suspense>
           <form onSubmit={submit} className="editor-actions" aria-busy={busy}>
-            <p id="editor-help">Tab añade sangría o completa una sugerencia. Para salir del editor, pulsa Esc y después Tab. Usa la clase <code>Main</code> y la entrada y salida estándar.</p>
+            <p id="editor-help">Clase <code>Main</code> · Entrada y salida estándar. Esc y después Tab para salir del editor.</p>
             <EditorHelp />
             {exercise.evaluacion_habilitada && <p className="execution-limits">2 s por prueba · 256 MiB · Código hasta 32 KiB</p>}
             {!saved && <p className="draft-warning" role="status">El navegador no permite guardar el borrador. Copia tu código antes de salir.</p>}
-            {!exercise.evaluacion_habilitada && <p className="practice-notice">Puedes preparar tu solución. La evaluación de este ejercicio estará disponible próximamente.</p>}
+            {!exercise.evaluacion_habilitada && <p className="practice-notice">Evaluación no disponible para este ejercicio.</p>}
             {error && <p className="form-error" role="alert">{error}</p>}
             <div className="editor-submit-row">
               {user && exercise.evaluacion_habilitada ? <>
-                <span>{pending ? 'Evaluando tu último envío…' : 'Se comprobarán ejemplos y pruebas privadas.'}</span>
+                <span>{pending ? 'Evaluando…' : 'Ctrl+Enter para enviar'}</span>
                 <button className="primary-button bg-lb-accion text-lb-sobre-accion" disabled={busy || pending || historyLoading || !!historyError || !code.trim()}>{busy ? 'Enviando…' : pending ? 'Esperando resultado…' : 'Enviar solución'}<span aria-hidden="true"> →</span></button>
-              </> : !user ? <><span>Guarda tus envíos y consulta tus resultados.</span><Link className="secondary-button" to={`/iniciar-sesion${returnQuery}`}>Iniciar sesión para enviar</Link></> : <span>Tu borrador se conserva mientras preparas la solución.</span>}
+              </> : !user ? <><span>Necesitas una cuenta para enviar.</span><Link className="secondary-button" to={`/iniciar-sesion${returnQuery}`}>Iniciar sesión para enviar</Link></> : <span>{saved ? 'Borrador en este navegador' : 'Borrador sin guardar'}</span>}
             </div>
           </form>
         </section>
@@ -176,7 +176,7 @@ export default function PracticePage({ user, onLogout }) {
       {loading ? <div className="workspace-panel catalog-message" role="status">Cargando ejercicio…</div>
         : error ? <div className="workspace-panel catalog-message"><h1>No se ha podido abrir el ejercicio</h1><p className="form-error" role="alert">{error}</p><button className="secondary-button" onClick={() => setAttempt((value) => value + 1)}>Volver a intentar</button></div>
           : exercise && <>
-            <div className="catalog-heading practice-heading"><div><p className="hero-eyebrow">A tu ritmo, reto a reto</p><h1>{exercise.titulo}</h1><p>Lee el enunciado, escribe tu solución y ponla a prueba.</p></div><span className={`difficulty difficulty-${exercise.dificultad}`}>{difficulties[exercise.dificultad]}</span></div>
+            <div className="catalog-heading practice-heading"><div><h1>{exercise.titulo}</h1></div><span className={`difficulty difficulty-${exercise.dificultad}`}>{difficulties[exercise.dificultad]}</span></div>
             <PracticeWorkspace key={`${exercise.id}:${user?.id || 'invitado'}`} exercise={exercise} user={user} />
           </>}
     </main>
