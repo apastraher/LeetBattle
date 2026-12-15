@@ -10,12 +10,17 @@
 | `/ejercicios` | Catálogo, filtros y consulta de enunciados. |
 | `/ejercicios/:id` | Práctica con editor y resultados. |
 | `/clasificacion` | Puestos, puntos, rangos y contadores. |
+| `/ayuda` | Guía pública: primer envío Java, veredictos, duelos, puntos, editor y cuenta; admite enlaces a cada sección. |
 | `/duelos` | Crear una sala, unirse y consultar partidas recientes; requiere sesión. |
 | `/duelos/:codigo` | Espera, presentación, partida y resultado; solo participantes. |
 | `/iniciar-sesion` y `/registro` | Acceso y creación de cuenta. |
 | `/cuenta` | Perfil, estadísticas, seguridad y editor. Las secciones se conservan en `?seccion=`. |
 
 La cabecera comparte navegación, selector de tema y menú de cuenta. En móvil la navegación principal se abre con el botón hamburguesa. El menú de perfil permite entrar en la cuenta o cerrar sesión; sin sesión ofrece acceso y registro. Sus controles admiten teclado y Escape. Cambiar de sección en el perfil vuelve al principio de la página y enfoca el contenido, también al usar Atrás o Adelante.
+
+## Ayuda
+
+La ayuda se abre desde la cabecera y el pie de página. Los resultados del editor enlazan directamente a `/ayuda#resultados`. La guía explica las funciones disponibles, las diferencias entre borradores locales y preferencias de cuenta, las reglas de puntuación y las limitaciones actuales del acceso.
 
 ## Catálogo y reto diario
 

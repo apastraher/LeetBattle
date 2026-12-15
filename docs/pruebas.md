@@ -41,9 +41,10 @@ Se verifican navegación, teclado y retorno del foco, errores recuperables, esta
 
 - Catálogo: búsqueda sin tildes, filtros en la URL y apertura de los enunciados y ejemplos.
 - Inicio: reto publicado, vista previa, acceso al ejercicio y reintento tras un fallo.
+- Ayuda: guía pública, preguntas con teclado, enlaces a secciones y acceso desde los resultados, temas y texto ampliado.
 - Clasificación: ordenación, paginación, rango personal, fotos públicas y privacidad.
 - Práctica: acceso tras autenticarse, borradores, distribución, deshacer, envío incorrecto corregido hasta obtener aceptación e historial tras recargar.
-- Perfil: datos, fotos, estadísticas, preferencias y configuración de dos pasos; las pruebas decodifican el QR con `jsqr`.
+- Perfil: datos, fotos, estadísticas, preferencias, avisos del rival y vuelta al inicio al cambiar de sección o usar Atrás; configuración de dos pasos con QR decodificado con `jsqr`.
 - Duelos: dos navegadores, presentación, conexión en tiempo real, intentos, ganador persistente, cancelación de salas y confirmación al salir por enlaces, Atrás o cerrar sesión.
 - Clasificatorias: dos navegadores, búsqueda recuperada tras recargar, cancelación, emparejamiento automático, rendición, desconexión del navegador rival y desglose de puntos persistente, móvil y tema claro con texto al 200 %.
 

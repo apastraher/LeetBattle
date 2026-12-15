@@ -34,7 +34,7 @@ Todas estas rutas requieren sesión y se limitan a la cuenta propia.
 | POST | `/api/perfil/2fa/disable` | Desactivar con `currentPassword` y `code`. |
 | POST | `/api/perfil/sesiones/cerrar-otras` | Cerrar las otras sesiones con `currentPassword` y `code` si hay dos pasos. |
 
-Las preferencias del editor incluyen `fontSize`, `tabSize`, `lineNumbers`, `lineWrapping`, `autocomplete`, `layout` y `editorWidth`.
+Las preferencias del editor incluyen `fontSize`, `tabSize`, `lineNumbers`, `lineWrapping`, `autocomplete`, `layout`, `editorWidth` y `rivalNotifications` (booleano, `true` por defecto para los avisos de envíos del rival).
 
 ## Ejercicios y práctica
 

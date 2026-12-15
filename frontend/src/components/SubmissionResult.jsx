@@ -1,4 +1,5 @@
 import StatusIcon from './StatusIcon.jsx';
+import { Link } from 'react-router-dom';
 export const verdictLabels = {
   pendiente: 'En cola de evaluación', aceptado: 'Solución aceptada', respuesta_incorrecta: 'Solución incorrecta',
   error_compilacion: 'Error de compilación', error_ejecucion: 'Error de ejecución',
@@ -19,5 +20,6 @@ export default function SubmissionResult({ submission }) {
         {submission.diagnostico && <details open><summary>Mensajes del compilador</summary><pre tabIndex={0}><code>{submission.diagnostico}</code></pre></details>}
       </> : <p className="result-placeholder">Sin envíos.</p>}
     </div>
+    <Link className="text-link result-help" to="/ayuda#resultados">Entender los resultados</Link>
   </section>;
 }

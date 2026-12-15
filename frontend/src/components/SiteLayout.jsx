@@ -29,6 +29,7 @@ export default function SiteLayout({ user, onLogout, beforeLogout, children }) {
           <NavLink to="/ejercicios">Ejercicios</NavLink>
           <NavLink to="/duelos">Duelos</NavLink>
           <NavLink to="/clasificacion">Clasificación</NavLink>
+          <NavLink to="/ayuda">Ayuda</NavLink>
         </nav>
         <div className="home-header-actions">
           <ThemeToggle />
@@ -40,6 +41,7 @@ export default function SiteLayout({ user, onLogout, beforeLogout, children }) {
       <footer className="home-footer">
         <span>LeetBattle</span>
         <p>Programación, práctica y duelos 1v1.</p>
+        <Link to="/ayuda">Ayuda y preguntas frecuentes</Link>
         <a href="#arriba">Volver arriba <span aria-hidden="true">↑</span></a>
       </footer>
     </div>
