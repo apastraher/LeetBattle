@@ -4,7 +4,7 @@ import { rateLimit } from 'express-rate-limit';
 import { sourceBytes } from '../envios/router.js';
 import { history } from './history.js';
 import { rematch, rematches, challengeFriend, readInvitation, respond } from './invitations.js';
-import { chooseExercise, transaction, settle, settleInTransaction, readDuel, lockPlayer, validCode, fail, preparationSeconds, finishDuel } from './service.js';
+import { closeOtherRematches, chooseExercise, transaction, settle, settleInTransaction, readDuel, lockPlayer, validCode, fail, preparationSeconds, finishDuel } from './service.js';
 import { queueState, searchOpponent } from './matchmaking.js';
 
 export function createDuelosRouter({ pool, limit=20 }) {
@@ -16,7 +16,7 @@ export function createDuelosRouter({ pool, limit=20 }) {
     res.json({ invitacion: await readInvitation(pool, req.params.id, req.session.userId) });
   });
   router.get('/revanchas', async (req, res) => {
-    res.json({ revanchas: await rematches(pool, req.session.userId) });
+    res.json({ revanchas: await rematches(pool, req.session.userId, req.query.origen) });
   });
   router.use(async (_req,_res,next)=>{await settle(pool);next();});
   router.get('/historial', async (req, res) => {
@@ -77,6 +77,7 @@ export function createDuelosRouter({ pool, limit=20 }) {
       if(duel.estado!=='en_espera') fail(409,'La sala ya ha empezado o ha terminado.');
       await client.query('INSERT INTO public.participantes_duelo(duelo_id,usuario_id,puesto,puntos_antes) VALUES($1,$2,2,$3)',[duel.id,req.session.userId,user.puntuacion]);
       await client.query("UPDATE public.duelos SET estado='en_curso',inicio=clock_timestamp()+$2*interval '1 second' WHERE id=$1",[duel.id,preparationSeconds]);
+      await closeOtherRematches(client, duel.id);
     });
     res.json({duelo:await readDuel(pool,code,req.session.userId)});
   });

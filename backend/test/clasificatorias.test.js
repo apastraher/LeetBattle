@@ -255,3 +255,39 @@ test('el historial pagina después de filtrar y desempata por identificador', as
   assert.equal(first.partidas[0].duracion, 90);
   assert.equal(new Set([...first.partidas, ...second.partidas].map(game => game.codigo)).size, 11);
 });
+
+test('cancelar avisa, rechazar impide reenvíos y dos revanchas simultáneas solo crean una sala', async () => {
+  async function game(index) {
+    const { codigo } = (await agents[index].post('/api/duelos').send({}).expect(201)).body.duelo;
+    await agents[0].post('/api/duelos/unirse').send({ codigo }).expect(200);
+    await agents[0].post(`/api/duelos/${codigo}/abandonar`).send({}).expect(200);
+    return codigo;
+  }
+  const offer = (index, code) => agents[index].post(`/api/duelos/${code}/revancha`).send({});
+  const reply = (index, id, action) => agents[index].post(`/api/duelos/invitaciones/${id}/${action}`).send({});
+  const list = async (index, query = '') => (await agents[index].get('/api/duelos/revanchas' + query).expect(200)).body.revanchas;
+  const code = await game(1);
+  const first = (await offer(1, code).expect(201)).body.invitacion;
+  await reply(1, first.id, 'cancelar').expect(200);
+  assert.equal((await list(0)).find(i => i.id === first.id).estado, 'cancelada');
+  const second = (await offer(1, code).expect(201)).body.invitacion;
+  await reply(0, second.id, 'rechazar').expect(200);
+  await pool.query("UPDATE public.invitaciones_duelo SET resuelta_en = now() - interval '1 minute' WHERE duelo_origen_id = (SELECT id FROM public.duelos WHERE codigo = $1)", [code]);
+  assert.equal((await list(1, '?origen=' + code)).find(i => i.id === second.id).estado, 'rechazada');
+  for (const index of [0, 1]) await offer(index, code).expect(409);
+
+  const one = await game(1), two = await game(2);
+  await Promise.all([offer(1, one).expect(201), offer(2, two).expect(201)]);
+  const pending = (await list(0)).filter(i => i.estado === 'pendiente');
+  assert.equal(pending.length, 2);
+  const replies = await Promise.all(pending.map(i => reply(0, i.id, 'aceptar')));
+  assert.deepEqual(replies.map(r => r.status).sort(), [200, 409]);
+  const closed = (await list(0)).find(i => i.cierre_automatico);
+  assert.equal(closed.estado, 'cancelada');
+  const other = users.findIndex(user => user.id === closed.emisor_id);
+  assert.ok((await list(other)).some(i => i.id === closed.id && i.cierre_automatico));
+  const active = (await list(0)).filter(i => i.codigo);
+  assert.equal(active.length, 1);
+  await agents[0].post(`/api/duelos/${active[0].codigo}/abandonar`).send({}).expect(200);
+  await reply(0, closed.id, 'aceptar').expect(409);
+});

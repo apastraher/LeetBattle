@@ -837,19 +837,22 @@ img.ranking-avatar { display: block; height: 2.25rem; }
 .duel-outcome-symbol { display:grid; place-items:center; width:3rem; height:3rem; flex-shrink:0; border:2px solid currentColor; border-radius:50%; font-size:2rem; color:var(--color-texto-secundario); }
 .duel-outcome-win .duel-outcome-symbol,.duel-result-win .duel-outcome-symbol { color:var(--color-exito); }
 .duel-outcome-loss .duel-outcome-symbol { color:var(--color-error); }
-.duel-result-dialog { margin:auto; padding:clamp(1.25rem,4vw,2.5rem); width:min(36rem,calc(100% - 2rem)); max-height:calc(100dvh - 2rem); overflow:auto; background:var(--color-panel); color:var(--color-texto); border:2px solid var(--color-texto-secundario); border-radius:.75rem; }
+.duel-result-dialog { margin:auto; padding:clamp(1.25rem,4vw,2rem) clamp(1.25rem,4vw,2rem) .875rem; width:min(33rem,calc(100% - 2rem)); max-height:calc(100dvh - 2rem); overflow:auto; background:var(--color-panel); color:var(--color-texto); border:1px solid color-mix(in srgb,var(--color-texto-secundario) 30%,transparent); border-radius:.75rem; }
 .duel-result-dialog::backdrop { background:color-mix(in srgb,var(--color-fondo) 85%,transparent); }
-.duel-result-win { border-color:var(--color-exito); }
-.duel-result-loss { border-color:var(--color-error); }
+.duel-result-heading { display:flex; align-items:center; gap:.75rem; margin-bottom:.875rem; }
+.duel-result-heading h2 { font-size:clamp(1.375rem,5vw,1.75rem); margin:0; overflow-wrap:anywhere; }
+.duel-result-heading .duel-outcome-symbol { width:2.25rem; height:2.25rem; }
 .duel-result-loss .duel-outcome-symbol { color:var(--color-error); }
-.duel-result-dialog > .duel-outcome-symbol { margin-block:1.5rem; }
-.duel-result-dialog h2 { font-size:2rem; margin:1.25rem 0 1rem; }
-.duel-result-dialog p { line-height:1.6; }
-.duel-result-dialog > p { margin-bottom:1rem; }
-.duel-result-dialog > .duel-player { margin-bottom:1.25rem; }
-.duel-winner-label { font-weight:600; }
-.duel-result-actions { display:flex; flex-wrap:wrap; gap:1rem; margin-top:1.5rem; }
-.duel-result-actions a { display:inline-flex; align-items:center; text-decoration:none; }
+.duel-result-dialog > p { line-height:1.5; margin:0 0 1.25rem; }
+.duel-result-dialog > .duel-player { margin-bottom:1rem; padding:1rem; background:var(--color-fondo); border:0; align-items:center; }
+.duel-result-dialog .duel-player-details { flex-basis:9rem; gap:.125rem; }
+.duel-result-dialog .rank-icon { width:2rem; height:1.75rem; }
+.duel-result-dialog .duel-points { font-size:.875rem; color:var(--color-texto-secundario); }
+.duel-result-actions,.duel-result-links { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,8.25rem),1fr)); gap:.75rem; }
+.duel-result-actions button { min-width:0; padding-inline:.5rem; }
+.duel-result-links { margin-top:.5rem; row-gap:0; }
+.duel-result-links a { display:flex; align-items:center; justify-content:center; min-height:2.75rem; font-size:.875rem; color:var(--color-texto-secundario); text-align:center; overflow-wrap:anywhere; }
+.duel-result-links a:hover { color:var(--color-texto); }
 @media (max-width:48rem) {
   .duel-matchup,.duel-live-players { grid-template-columns:minmax(0,1fr); }
   .duel-matchup { gap:2.5rem; }
@@ -1078,3 +1081,7 @@ div.friends-empty p { margin:0 0 1rem; }
   .past-games .past-result,.past-games td:last-child { grid-column:1; grid-row:auto; text-align:left; }
   .past-rival .rank-badge { white-space:normal; flex-wrap:wrap; }
 }
+
+.rematch-updates:empty { display:none; }
+.rematch-updates { flex-basis:100%; margin-bottom:1rem; line-height:1.5; overflow-wrap:anywhere; }
+.rematch-updates p { margin:.5rem 0; padding:.75rem 1rem; border-left:3px solid var(--color-aviso); background:var(--color-fondo); }

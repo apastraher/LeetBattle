@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto';
-import { fail, preparationSeconds } from './service.js';
+import { closeOtherRematches, fail, preparationSeconds } from './service.js';
 import { ratingRules } from './rating.js';
 
 export const searchRange=seconds=>Math.min(4000,250+Math.floor(Math.max(0,seconds)/15)*250);
@@ -50,5 +50,6 @@ export async function searchOpponent(client,userId,{start=false,ticket}={}) {
   await client.query(`INSERT INTO public.participantes_duelo(duelo_id,usuario_id,puesto,puntos_antes,ticket_clasificatoria)
     VALUES($1,$2,1,$3,$6),($1,$4,2,$5,$7)`,[duel.id,userId,user.puntuacion,rival.usuario_id,rival.puntuacion,own.ticket,rival.ticket]);
   await client.query('DELETE FROM public.cola_clasificatoria WHERE usuario_id=ANY($1::bigint[])',[[userId,rival.usuario_id]]);
+  await closeOtherRematches(client, duel.id);
   return {buscando:false,codigo:code};
 }

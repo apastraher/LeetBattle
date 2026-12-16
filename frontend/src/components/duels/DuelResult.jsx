@@ -8,12 +8,14 @@ export default function DuelResult({duel,user}) {
   const dialog=useRef(null);
   const [open, setOpen] = useState(false);
   const casual = duel.estado === 'finalizado' && duel.modalidad === 'casual';
-  const controls = useRematches(casual);
+  const controls = useRematches(casual, duel.codigo);
   const rematches = casual && <Rematches controls={controls} userId={user.id}/>;
-  const actions = duel.estado === 'finalizado' && <>
-    {casual && <RematchButton code={duel.codigo} controls={controls}/>}
-    <Link className="secondary-button" to={'/ejercicios/' + duel.ejercicio_id} onClick={remember}>Practicar ejercicio</Link>
-  </>;
+  const rematch = casual && <RematchButton code={duel.codigo} controls={controls}/>;
+  const practice = duel.estado === 'finalizado' && (
+    <Link className={open ? 'text-link' : 'secondary-button'} to={'/ejercicios/' + duel.ejercicio_id} onClick={remember}>
+      Practicar ejercicio
+    </Link>
+  );
   function show() { dialog.current.showModal(); setOpen(true); }
   const key=`leetbattle:resultado:${user.id}:${duel.codigo}`;
   const won=duel.ganador_id===String(user.id);
@@ -32,16 +34,26 @@ export default function DuelResult({duel,user}) {
   return <>
     <section className={`workspace-panel duel-outcome ${won?'duel-outcome-win':cancelled?'':'duel-outcome-loss'}`} aria-labelledby="duel-outcome-title">
       <span className="duel-outcome-symbol"><StatusIcon type={cancelled?'cancel':won?'success':'loss'}/></span><div><h2 id="duel-outcome-title">{title}</h2><p>{explanation}</p><p className="duel-points">{points}</p></div>
-      <div className="past-actions"><button className="secondary-button" onClick={show}>Ver resultado</button>{!open && actions}</div>
+      <div className="past-actions"><button className="secondary-button" onClick={show}>Ver resultado</button>{!open && <>{rematch}{practice}</>}</div>
       {!open && rematches}
     </section>
     <dialog ref={dialog} className={`duel-result-dialog ${won?'duel-result-win':cancelled?'':'duel-result-loss'}`} aria-labelledby="duel-result-title" aria-describedby="duel-result-explanation" onClose={() => { remember(); setOpen(false); }}>
-      <span className="duel-outcome-symbol"><StatusIcon type={cancelled?'cancel':won?'success':'loss'}/></span>
-      <h2 id="duel-result-title">{title}</h2><p id="duel-result-explanation">{explanation}</p>
-      {winner&&<><p className="duel-winner-label">Victoria para</p><DuelPlayer player={winner} userId={user.id}/></>}
+      <header className="duel-result-heading">
+        <span className="duel-outcome-symbol"><StatusIcon type={cancelled?'cancel':won?'success':'loss'}/></span>
+        <h2 id="duel-result-title">{title}</h2>
+      </header>
+      <p id="duel-result-explanation">{explanation}</p>
+      {winner && <DuelPlayer player={winner} userId={user.id} winner/>}
       <p className="duel-points">{points}</p>
       {open && rematches}
-      <div className="duel-result-actions"><button className="primary-button bg-lb-accion text-lb-sobre-accion" onClick={()=>dialog.current.close()}>Ver la partida</button>{open && actions}<Link className="secondary-button" to="/duelos" onClick={remember}>Volver a duelos</Link></div>
+      <div className="duel-result-actions">
+        <button className="primary-button bg-lb-accion text-lb-sobre-accion" onClick={() => dialog.current.close()}>Ver la partida</button>
+        {open && rematch}
+      </div>
+      <div className="duel-result-links">
+        {open && practice}
+        <Link className="text-link" to="/duelos" onClick={remember}>Volver a duelos</Link>
+      </div>
     </dialog>
   </>;
 }

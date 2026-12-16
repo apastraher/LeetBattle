@@ -77,6 +77,8 @@ El historial de Duelos muestra las partidas terminadas, de diez en diez y con la
 
 **Ver resumen** abre la partida. **Practicar ejercicio** lleva al editor de práctica con su borrador independiente. Al terminar un duelo casual, **Revancha** propone al mismo rival otro duelo sin puntos y de igual dificultad. Se elige otro ejercicio siempre que haya uno disponible. Los dos jugadores pueden ver el aviso en Duelos o en el resultado de una partida casual. Quien recibe la propuesta tiene dos minutos para aceptarla o rechazarla. El emisor puede cancelarla. No se requiere amistad para jugar una revancha.
 
+Cancelar permite volver a enviar la propuesta. Rechazarla impide a ambos jugadores solicitar otra revancha de ese mismo duelo, incluso al recargar. Los avisos de cierre se muestran durante 30 segundos y el rechazo queda visible en el resultado original. Se pueden recibir propuestas de varios rivales. Al comenzar una partida se cancelan automáticamente las demás revanchas pendientes de los dos jugadores y se avisa a los rivales afectados.
+
 ### Emparejamiento clasificatorio
 
 Buscar rival incorpora la cuenta a una cola persistida en PostgreSQL. Se priorizan rivales dentro del margen preferente de ambos: empieza en ±250 puntos y aumenta otros 250 cada quince segundos, hasta ±4.000. Si **alguno** de los dos lleva veinte segundos esperando, pueden emparejarse aunque superen ese margen, sin límite de diferencia de puntos. Así, dos únicos jugadores de rangos distintos no esperan varios minutos ni quedan bloqueados por el tope de 4.000. Un jugador nuevo puede incorporarse al rival que ya haya cumplido la espera.

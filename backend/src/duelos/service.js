@@ -123,3 +123,12 @@ export async function chooseExercise(client, difficulty, previous = null) {
   if(!exercise) fail(409,'No hay ejercicios preparados con esa dificultad.');
   return exercise;
 }
+
+// Se llama dentro de la transacción que inicia una partida, después de aceptar su invitación.
+export async function closeOtherRematches(client, duelId) {
+  await client.query(`UPDATE public.invitaciones_duelo i
+    SET estado = 'cancelada', resuelta_en = clock_timestamp(), cierre_automatico = true
+    WHERE duelo_origen_id IS NOT NULL AND estado = 'pendiente' AND expira_en > clock_timestamp()
+      AND EXISTS (SELECT 1 FROM public.participantes_duelo p
+        WHERE p.duelo_id = $1 AND p.usuario_id IN (i.emisor_id, i.destinatario_id))`, [duelId]);
+}

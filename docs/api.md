@@ -99,7 +99,7 @@ Todas las rutas requieren sesión. La lectura de una sala, sus envíos y su sock
 | GET | `/api/duelos` | Hasta diez salas propias recientes con `modalidad` y estado de la búsqueda en `clasificatoria`; excluye las canceladas. |
 | GET | `/api/duelos/historial` | Duelos finalizados de la cuenta en `partidas` y `hayMas`. Diez por página. Filtros opcionales `modalidad` (casual o clasificatoria), `resultado` (victoria, derrota o sin_ganador) y `pagina` desde 1. |
 | POST | `/api/duelos/:codigo/revancha` | Envía `{}` para invitar al rival de una partida casual terminada. La API obtiene rival y dificultad de la partida. Se responde con las rutas de invitaciones. |
-| GET | `/api/duelos/revanchas` | Revanchas pendientes de la cuenta y código de la revancha en curso, si existe. |
+| GET | `/api/duelos/revanchas` | Revanchas pendientes, código de la revancha activa y avisos de cancelación o rechazo durante 30 segundos. Con `?origen=:codigo` también devuelve el rechazo permanente de ese duelo. `cierre_automatico` indica que se inició otra partida. |
 | POST | `/api/duelos` | Crear sala casual con `{ dificultad }`: `facil`, `media` o `dificil`. |
 | POST | `/api/duelos/invitaciones` | Envía `{ amistadId, dificultad }` y devuelve el mensaje con su invitación. Requiere amistad aceptada y jugadores disponibles. |
 | GET | `/api/duelos/invitaciones/:id` | Estado, hora del servidor, caducidad y código del duelo aceptado. Solo para los dos jugadores. |

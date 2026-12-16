@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { friendship, validId } from '../amistades/service.js';
-import { validCode, chooseExercise, fail, lockPlayer, preparationSeconds } from './service.js';
+import { closeOtherRematches, validCode, chooseExercise, fail, lockPlayer, preparationSeconds } from './service.js';
 
 const difficulties = new Map([['facil', 'Fácil'], ['media', 'Media'], ['dificil', 'Difícil']]);
 
@@ -71,9 +71,10 @@ export async function respond(client, userId, id, action) {
       VALUES ($1, $2, 1, $3), ($1, $4, 2, $5)`, [duelId, invitation.emisor_id, host.puntuacion, userId, guest.puntuacion]);
   }
   // Si el chat se eliminó o se agotó el plazo, la transacción revierte también la sala.
-  const { rowCount } = await client.query(`UPDATE public.invitaciones_duelo SET estado = $2, duelo_id = $3
+  const { rowCount } = await client.query(`UPDATE public.invitaciones_duelo SET estado = $2, duelo_id = $3, resuelta_en = clock_timestamp()
     WHERE id = $1 AND estado = 'pendiente' AND expira_en > clock_timestamp()`, [id, states.get(action), duelId]);
   if (!rowCount) fail(409, 'La invitación ya no está disponible.');
+  if (duelId) await closeOtherRematches(client, duelId);
   return readInvitation(client, id, userId);
 }
 
@@ -86,6 +87,8 @@ export async function rematch(client, userId, code) {
     WHERE d.codigo = $2`, [userId, code]);
   if (!game) fail(404, 'No se ha encontrado esa partida.');
   if (game.estado !== 'finalizado' || game.modalidad !== 'casual') fail(409, 'Solo hay revancha en duelos casuales finalizados.');
+  const rejected = await client.query("SELECT 1 FROM public.invitaciones_duelo WHERE duelo_origen_id = $1 AND estado = 'rechazada' LIMIT 1", [game.id]);
+  if (rejected.rowCount) fail(409, 'La revancha de este duelo ya se ha rechazado.');
   await checkPair(client, userId, game.usuario_id);
   const { rows: [invitation] } = await client.query(`INSERT INTO public.invitaciones_duelo
     (duelo_origen_id, emisor_id, destinatario_id, dificultad) VALUES ($1, $2, $3, $4) RETURNING id`,
@@ -93,15 +96,19 @@ export async function rematch(client, userId, code) {
   return readInvitation(client, invitation.id, userId);
 }
 
-export async function rematches(pool, userId) {
-  const { rows } = await pool.query(`SELECT i.id, i.emisor_id, i.destinatario_id, i.dificultad, i.expira_en,
+export async function rematches(pool, userId, origin = null) {
+  if (origin !== null && !validCode(origin)) fail(400, 'Código de partida no válido.');
+  const { rows } = await pool.query(`SELECT DISTINCT ON (i.duelo_origen_id) i.id, i.emisor_id, i.destinatario_id, i.dificultad, i.expira_en,
+    i.estado, i.cierre_automatico,
     statement_timestamp() AS servidor_ahora, u.alias, origen.codigo AS origen, nueva.codigo
     FROM public.invitaciones_duelo i
     JOIN public.duelos origen ON origen.id = i.duelo_origen_id
     JOIN public.usuarios u ON u.id = CASE WHEN i.emisor_id = $1 THEN i.destinatario_id ELSE i.emisor_id END
     LEFT JOIN public.duelos nueva ON nueva.id = i.duelo_id
     WHERE i.duelo_origen_id IS NOT NULL AND (i.emisor_id = $1 OR i.destinatario_id = $1)
-      AND ((i.estado = 'pendiente' AND i.expira_en > statement_timestamp()) OR nueva.estado = 'en_curso')
-    ORDER BY i.id DESC`, [userId]);
+      AND ((i.estado = 'pendiente' AND i.expira_en > statement_timestamp()) OR nueva.estado = 'en_curso'
+        OR (i.estado IN ('rechazada','cancelada') AND i.resuelta_en > statement_timestamp() - interval '30 seconds')
+        OR (i.estado = 'rechazada' AND origen.codigo = $2))
+    ORDER BY i.duelo_origen_id, i.id DESC`, [userId, origin]);
   return rows;
 }

@@ -40,6 +40,14 @@ test('reto desde el chat, historial, práctica y revancha entre dos cuentas', as
     expect(end.status()).toBe(200);
     const exercise = (await end.json()).duelo.ejercicio_id;
     await expect(page.getByRole('dialog', { name: 'Has ganado el duelo' })).toBeVisible();
+    for (const target of [page, guest]) {
+      const dialog = target.getByRole('dialog');
+      await expect(dialog.getByRole('button', { name: 'Revancha' })).toBeVisible();
+      const buttons = await dialog.getByRole('button').evaluateAll(nodes => nodes.map(node => node.getBoundingClientRect().width));
+      expect(buttons[0]).toBeCloseTo(buttons[1], 0);
+      expect(await dialog.evaluate(node => node.scrollWidth <= node.clientWidth)).toBe(true);
+      await dialog.screenshot({ path: info.outputPath(target === page ? 'victoria.png' : 'derrota.png') });
+    }
     await guest.getByRole('dialog').getByRole('link', { name: 'Practicar ejercicio' }).click();
     await expect(guest).toHaveURL(baseURL + '/ejercicios/' + exercise);
     await guest.goto('/duelos');
@@ -61,10 +69,22 @@ test('reto desde el chat, historial, práctica y revancha entre dos cuentas', as
     await page.getByRole('link', { name: /Ver resumen/ }).click();
     await page.getByRole('button', { name: 'Revancha', exact: true }).click();
     await expect(page.getByRole('button', { name: 'Cancelar revancha' })).toBeVisible();
+    await expect(guest.getByRole('button', { name: 'Aceptar revancha' })).toBeVisible();
+    await page.getByRole('button', { name: 'Cancelar revancha' }).click();
+    await expect(guest.getByText(/ha cancelado la revancha/)).toBeVisible();
+    await page.getByRole('button', { name: 'Revancha', exact: true }).click();
     await guest.getByRole('button', { name: 'Aceptar revancha' }).click();
     for (const target of [guest, page]) await expect(target.locator('.duel-presentation')).toBeVisible({ timeout: 9000 });
     expect(page.url()).toEqual(guest.url());
     expect(page.url()).not.toContain(code);
+    const replay = page.url().split('/').at(-1);
+    expect((await guest.request.post('/api/duelos/' + replay + '/abandonar', { data: {} })).status()).toBe(200);
+    await page.getByRole('button', { name: 'Revancha', exact: true }).click();
+    await guest.getByRole('button', { name: 'Rechazar', exact: true }).click();
+    await expect(page.getByText(/ha rechazado tu revancha/)).toBeVisible();
+    await page.reload();
+    await expect(page.getByText(/ha rechazado tu revancha/)).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Revancha', exact: true })).toHaveCount(0);
   } finally {
     await mobile.close();
     await page.close();
