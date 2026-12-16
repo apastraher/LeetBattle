@@ -2,7 +2,8 @@ import { Router } from 'express';
 import { randomBytes } from 'node:crypto';
 import { rateLimit } from 'express-rate-limit';
 import { sourceBytes } from '../envios/router.js';
-import { transaction, settle, settleInTransaction, readDuel, lockPlayer, validCode, fail, preparationSeconds, finishDuel } from './service.js';
+import { challengeFriend, readInvitation, respond } from './invitations.js';
+import { chooseExercise, transaction, settle, settleInTransaction, readDuel, lockPlayer, validCode, fail, preparationSeconds, finishDuel } from './service.js';
 import { queueState, searchOpponent } from './matchmaking.js';
 
 export function createDuelosRouter({ pool, limit=20 }) {
@@ -10,7 +11,18 @@ export function createDuelosRouter({ pool, limit=20 }) {
   router.use((req,res,next)=> req.session.userId ? next() : res.status(401).json({message:'Inicia sesión para participar en duelos.'}));
   const limiter=rateLimit({windowMs:60000,limit,standardHeaders:'draft-8',legacyHeaders:false,
     message:{message:'Has realizado muchas acciones. Espera un minuto e inténtalo de nuevo.'}});
+  router.get('/invitaciones/:id', async (req, res) => {
+    res.json({ invitacion: await readInvitation(pool, req.params.id, req.session.userId) });
+  });
   router.use(async (_req,_res,next)=>{await settle(pool);next();});
+  router.post('/invitaciones', limiter, async (req, res) => {
+    const mensaje = await transaction(pool, client => challengeFriend(client, req.session.userId, req.body || {}));
+    res.status(201).json({ mensaje });
+  });
+  router.post('/invitaciones/:id/:accion', limiter, async (req, res) => {
+    const invitacion = await transaction(pool, client => respond(client, req.session.userId, req.params.id, req.params.accion));
+    res.json({ invitacion });
+  });
   router.get('/',async(req,res)=>{
     const {rows}=await pool.query(`SELECT d.codigo,d.estado,d.modalidad FROM public.duelos d JOIN public.participantes_duelo p ON p.duelo_id=d.id
       WHERE p.usuario_id=$1 AND d.codigo IS NOT NULL AND d.estado<>'cancelado' ORDER BY d.id DESC LIMIT 10`,[req.session.userId]);
@@ -35,9 +47,7 @@ export function createDuelosRouter({ pool, limit=20 }) {
     if(!['facil','media','dificil'].includes(difficulty)) fail(400,'Elige una dificultad válida.');
     const code=await transaction(pool,async client=>{
       const user=await lockPlayer(client,req.session.userId);
-      const {rows:[exercise]}=await client.query(`SELECT id FROM public.ejercicios e WHERE evaluacion_habilitada AND dificultad=$1
-        AND EXISTS(SELECT 1 FROM public.casos_prueba c WHERE c.ejercicio_id=e.id AND NOT es_ejemplo) ORDER BY random() LIMIT 1`,[difficulty]);
-      if(!exercise) fail(409,'No hay ejercicios preparados con esa dificultad.');
+      const exercise = await chooseExercise(client, difficulty);
       const code=randomBytes(6).toString('hex').toUpperCase();
       const {rows:[duel]}=await client.query('INSERT INTO public.duelos(ejercicio_id,codigo) VALUES($1,$2) RETURNING id',[exercise.id,code]);
       await client.query('INSERT INTO public.participantes_duelo(duelo_id,usuario_id,puesto,puntos_antes) VALUES($1,$2,1,$3)',[duel.id,req.session.userId,user.puntuacion]);

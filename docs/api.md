@@ -98,6 +98,9 @@ Todas las rutas requieren sesión. La lectura de una sala, sus envíos y su sock
 |---|---|---|
 | GET | `/api/duelos` | Hasta diez salas propias recientes con `modalidad` y estado de la búsqueda en `clasificatoria`; excluye las canceladas. |
 | POST | `/api/duelos` | Crear sala casual con `{ dificultad }`: `facil`, `media` o `dificil`. |
+| POST | `/api/duelos/invitaciones` | Envía `{ amistadId, dificultad }` y devuelve el mensaje con su invitación. Requiere amistad aceptada y jugadores disponibles. |
+| GET | `/api/duelos/invitaciones/:id` | Estado, hora del servidor, caducidad y código del duelo aceptado. Solo para los dos jugadores. |
+| POST | `/api/duelos/invitaciones/:id/:accion` | El emisor puede usar `cancelar` y el destinatario `aceptar` o `rechazar`. Envía `{}`. Al aceptar se crea la partida en la misma transacción. |
 | POST | `/api/duelos/unirse` | Unirse a una sala casual con `{ codigo }`. Clasificatorias: HTTP `403`. |
 | POST | `/api/duelos/clasificatoria/buscar` | Crear o recuperar la búsqueda y tratar de emparejar. Responde con `buscando`, `ticket`, `creado_en`, `servidor_ahora`, `margen`, `ampliada`, `ampliar_tras` y `reglas`, o con `{ buscando: false, codigo }` si hay partida. |
 | POST | `/api/duelos/clasificatoria/presencia` | Renovar una búsqueda existente con `{ ticket }` y tratar de emparejar. No crea entradas si el ticket caducó o se canceló. Recupera la partida asignada aunque haya finalizado. |

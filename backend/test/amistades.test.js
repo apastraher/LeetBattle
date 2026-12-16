@@ -6,7 +6,7 @@ import { createApp } from '../src/app.js';
 import { temporaryDatabase } from '../../tests/helpers/database.mjs';
 
 const database = temporaryDatabase(), { pool } = database;
-const { app, store } = createApp({ pool, sessionSecret: 'amistades-test-1234567890123456789', origin: 'http://127.0.0.1:5173', friendshipLimit: 1000 });
+const { app, store } = createApp({ pool, sessionSecret: 'amistades-test-1234567890123456789', origin: 'http://127.0.0.1:5173', friendshipLimit: 1000, duelLimit: 1000 });
 const agents = Array.from({ length: 3 }, () => request.agent(app)), users = [];
 before(async () => {
   await database.prepare();
@@ -188,4 +188,48 @@ test('reportes concurrentes no se duplican y se conservan al eliminar la amistad
   assert.equal(rows.length, 2);
   assert.ok(rows.every(report => report.amistad_id === null && report.mensajes[0].contenido === 'Mensaje reportado'));
   assert.equal((await pool.query('SELECT count(*)::integer AS total FROM public.mensajes_amigos WHERE amistad_id = $1', [id])).rows[0].total, 0);
+});
+
+test('retos privados, caducidad, cancelación y aceptación simultánea', async () => {
+  const amistadId = await invite();
+  const url = '/api/duelos/invitaciones';
+  const create = (index = 0) => agents[index].post(url).send({ amistadId, dificultad: 'media' });
+  await create().expect(403);
+  await agents[1].post(`/api/amistades/${amistadId}/aceptar`).send({}).expect(200);
+  await agents[0].post(url).send({ amistadId, dificultad: 'otra' }).expect(400);
+  const challenge = async () => (await create().expect(201)).body.mensaje.invitacion;
+  const first = await challenge();
+  const path = `${url}/${first.id}`;
+  await create(1).expect(409);
+  await agents[2].get(path).expect(404);
+  await agents[2].post(path + '/aceptar').send({}).expect(404);
+  await agents[0].post(path + '/aceptar').send({}).expect(403);
+  await agents[1].post(path + '/cancelar').send({}).expect(403);
+  const messages = await agents[1].get(`/api/amistades/${amistadId}/mensajes`).expect(200);
+  assert.equal(messages.body.mensajes[0].invitacion.id, first.id);
+  assert.equal((await agents[1].get('/api/amistades/resumen')).body.mensajes, 1);
+  await agents[0].post(path + '/cancelar').send({}).expect(200);
+  await agents[1].post(path + '/aceptar').send({}).expect(409);
+  const rejected = await challenge();
+  await agents[1].post(`${url}/${rejected.id}/rechazar`).send({}).expect(200);
+  const expired = await challenge();
+  await pool.query('UPDATE public.invitaciones_duelo SET expira_en = now() WHERE id = $1', [expired.id]);
+  await agents[1].post(`${url}/${expired.id}/aceptar`).send({}).expect(409);
+  const last = await challenge();
+  const accept = () => agents[1].post(`${url}/${last.id}/aceptar`).send({});
+  const room = (await agents[0].post('/api/duelos').send({}).expect(201)).body.duelo;
+  const busy = await accept().expect(409);
+  assert.ok(!busy.text.includes(room.codigo));
+  await agents[0].post(`/api/duelos/${room.codigo}/abandonar`).send({}).expect(200);
+  const results = await Promise.all([accept(), accept()]);
+  assert.deepEqual(results.map(r => r.status).sort(), [200, 409]);
+  const accepted = (await agents[0].get(`${url}/${last.id}`)).body.invitacion;
+  const { duelo } = (await agents[1].get('/api/duelos/' + accepted.codigo).expect(200)).body;
+  assert.equal(duelo.modalidad, 'casual');
+  assert.equal(duelo.ejercicio.dificultad, 'media');
+  assert.equal(duelo.jugadores.length, 2);
+  await agents[0].post(`/api/duelos/${duelo.codigo}/abandonar`).send({}).expect(200);
+  const deleted = await challenge();
+  await agents[1].delete(`/api/amistades/${amistadId}`).send({}).expect(200);
+  await agents[1].post(`${url}/${deleted.id}/aceptar`).send({}).expect(404);
 });

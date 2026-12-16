@@ -78,8 +78,12 @@ export function createAmistadesRouter({ pool, limit = 60 }) {
       || (antes !== undefined && !validId(antes)) || (despues !== undefined && !validId(despues)) || (antes && despues)) fail(400, 'La página de mensajes no es válida.');
     const result = await transaction(pool, async client => {
       await friendship(client, req.params.id, req.session.userId, true, 'SHARE');
-      const { rows } = await client.query(`SELECT m.id::text, m.emisor_id::text, m.contenido, m.enviado_en, m.clave_cliente
-        FROM public.mensajes_amigos m WHERE m.amistad_id = $1
+      const { rows } = await client.query(`SELECT m.id::text, m.emisor_id::text, m.contenido, m.enviado_en, m.clave_cliente,
+          CASE WHEN i.id IS NOT NULL THEN to_jsonb(i) || jsonb_build_object(
+            'id', i.id::text, 'mensaje_id', i.mensaje_id::text, 'emisor_id', i.emisor_id::text,
+            'destinatario_id', i.destinatario_id::text) END AS invitacion
+        FROM public.mensajes_amigos m LEFT JOIN public.estado_invitaciones i ON i.mensaje_id = m.id
+        WHERE m.amistad_id = $1
         AND ($2::bigint IS NULL OR m.id < $2) AND ($3::bigint IS NULL OR m.id > $3)
         ORDER BY m.id ${despues ? 'ASC' : 'DESC'} LIMIT 51`, [req.params.id, antes || null, despues || null]);
       return { mensajes: despues ? rows.slice(0, 50) : rows.slice(0, 50).reverse(), hayMas: rows.length > 50 };

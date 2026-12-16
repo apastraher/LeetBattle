@@ -11,6 +11,7 @@
 | `/ejercicios/:id` | Práctica con editor y resultados. |
 | `/clasificacion` | Puestos, puntos, rangos y contadores. |
 | `/ayuda` | Guía pública: primer envío Java, veredictos, duelos, puntos, editor y cuenta; admite enlaces a cada sección. |
+| `/amigos` | Solicitudes, amistades, chat privado y retos casuales. |
 | `/duelos` | Crear una sala, unirse y consultar partidas recientes; requiere sesión. |
 | `/duelos/:codigo` | Espera, presentación, partida y resultado; solo participantes. |
 | `/iniciar-sesion` y `/registro` | Acceso y creación de cuenta. |
@@ -123,7 +124,9 @@ Al seleccionar un amigo se abre el chat privado. Los mensajes se guardan en Post
 
 La lista muestra los mensajes sin leer y la cabecera suma mensajes y solicitudes recibidas. La lectura se marca al recuperar los mensajes con el chat visible. En móvil se alterna entre la lista y la conversación con el botón de volver. Eliminar un amigo requiere confirmación y borra la conversación para ambos; se puede volver a solicitar amistad después.
 
-La cabecera del chat agrupa las acciones en un menú de tres puntos: Cerrar chat, Reportar chat y Eliminar amigo. El menú admite teclado, Escape y cierre al pulsar fuera. Reportar abre un formulario de motivo y detalles, que adjunta los últimos cincuenta mensajes y guarda el reporte en la base de datos. No permite reportar una conversación vacía ni repetir el reporte del mismo chat. Los mensajes adjuntos al reporte se conservan aunque se elimine la amistad.
+La cabecera del chat agrupa las acciones en un menú de tres puntos: Cerrar chat, Retar a duelo, Reportar chat y Eliminar amigo. El menú admite teclado, Escape y cierre al pulsar fuera. Reportar abre un formulario de motivo y detalles, que adjunta los últimos cincuenta mensajes y guarda el reporte en la base de datos. No permite reportar una conversación vacía ni repetir el reporte del mismo chat. Los mensajes adjuntos al reporte se conservan aunque se elimine la amistad.
+
+**Retar a duelo** permite elegir dificultad y enviar una invitación a una partida casual. El reto aparece como mensaje, cuenta como no leído y caduca a los dos minutos. Solo puede haber uno pendiente entre los dos jugadores. Quien lo envía puede cancelarlo y quien lo recibe puede aceptarlo o rechazarlo. Al aceptar se comprueba de nuevo que ambos están disponibles y empieza la presentación. Mantén abierto el chat para entrar automáticamente. Si has salido, vuelve desde Duelos o usa el enlace del mensaje. Eliminar la amistad borra los retos del chat y conserva las partidas ya creadas.
 
 ## Perfil
 

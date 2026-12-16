@@ -1031,3 +1031,9 @@ div.friends-empty p { margin:0 0 1rem; }
   .editor-reset-actions { width:100%; display:grid; grid-template-columns:repeat(auto-fit,minmax(min(9rem,100%),1fr)); gap:.75rem; }
   .editor-reset-actions button { padding:.5rem 0; min-height:2.75rem; line-height:1.5; }
 }
+
+.duel-invite { display:grid; gap:.375rem; font-size:.875rem; line-height:1.5; color:var(--color-texto-secundario); }
+.duel-invite strong { font-size:1rem; color:var(--color-texto); }
+.duel-invite [role="timer"] { color:var(--color-aviso); font-variant-numeric:tabular-nums; }
+.invite-actions { display:flex; gap:.5rem; flex-wrap:wrap; margin-top:.375rem; }
+.invite-actions button { min-width:0; max-width:100%; overflow-wrap:anywhere; padding:.625rem .875rem; }

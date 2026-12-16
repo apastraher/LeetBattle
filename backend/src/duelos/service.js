@@ -116,3 +116,10 @@ export async function lockPlayer(client,userId) {
   if(queued.rows.length)fail(409,'Cancela la búsqueda clasificatoria antes de entrar en una sala casual.');
   return user;
 }
+
+export async function chooseExercise(client, difficulty) {
+  const {rows:[exercise]}=await client.query(`SELECT id FROM public.ejercicios e WHERE evaluacion_habilitada AND dificultad=$1
+    AND EXISTS(SELECT 1 FROM public.casos_prueba c WHERE c.ejercicio_id=e.id AND NOT es_ejemplo) ORDER BY random() LIMIT 1`,[difficulty]);
+  if(!exercise) fail(409,'No hay ejercicios preparados con esa dificultad.');
+  return exercise;
+}

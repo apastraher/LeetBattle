@@ -2,6 +2,8 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { friendsChanged, friendsRequest } from '../api/amistades.js';
 import UserAvatar from './UserAvatar.jsx';
 import ChatActions from './ChatActions.jsx';
+import DuelInviteDialog from './duels/DuelInviteDialog.jsx';
+import DuelInvitation from './duels/DuelInvitation.jsx';
 import ChatReportDialog from './ChatReportDialog.jsx';
 
 const dateTime = new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
@@ -17,6 +19,7 @@ export default function FriendChat({ friend, user, draft, draftKey, onDraftChang
   const [older, setOlder] = useState(false);
   const [loadingOlder, setLoadingOlder] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  const [inviteOpen, setInviteOpen] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
   const [reported, setReported] = useState(false);
   const scroll = useRef(null), input = useRef(null), title = useRef(null), cursor = useRef(null), read = useRef(null);
@@ -116,7 +119,7 @@ export default function FriendChat({ friend, user, draft, draftKey, onDraftChang
     <header className="friend-chat-header">
       <button className="chat-icon-button chat-back" onClick={onClose} aria-label="Volver a amigos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m14 6-6 6 6 6M8 12h12"/></svg></button>
       <div className="chat-identity"><UserAvatar user={friend} size={40} className="friend-avatar" alt="" /><h2 ref={title} tabIndex={-1}>{friend.alias}</h2></div>
-      <ChatActions onClose={onClose} onReport={() => setReportOpen(true)} onRemove={onRemove} canReport={messages.length > 0} reported={reported || friend.reportado}/>
+      <ChatActions onChallenge={() => setInviteOpen(true)} onClose={onClose} onReport={() => setReportOpen(true)} onRemove={onRemove} canReport={messages.length > 0} reported={reported || friend.reportado}/>
     </header>
     <p className="chat-report-notice" role="status">{reported ? 'Reporte guardado.' : ''}</p>
     {error && <div className="chat-error"><p className="form-error" role="alert">{error}</p><button className="text-link" onClick={() => setAttempt(value => value + 1)}>Volver a intentar</button></div>}
@@ -127,7 +130,7 @@ export default function FriendChat({ friend, user, draft, draftKey, onDraftChang
       <ol className="chat-log" aria-label="Conversación" aria-live="polite" aria-relevant="additions">
         {messages.map(message => <li key={message.id} className={`chat-message${message.emisor_id === String(user.id) ? ' chat-message-own' : ''}`}>
           <span className="sr-only">{message.emisor_id === String(user.id) ? 'Tú' : friend.alias}: </span>
-          <p>{message.contenido}</p><time dateTime={message.enviado_en}>{dateTime.format(new Date(message.enviado_en))}</time>
+          {message.invitacion ? <DuelInvitation initial={message.invitacion} userId={user.id}/> : <p>{message.contenido}</p>}<time dateTime={message.enviado_en}>{dateTime.format(new Date(message.enviado_en))}</time>
         </li>)}
       </ol>
     </div>
@@ -140,6 +143,12 @@ export default function FriendChat({ friend, user, draft, draftKey, onDraftChang
         }} />
       <button className="primary-button" disabled={sending || loading || !draft.trim()}>{sending ? 'Enviando…' : 'Enviar'}</button>
     </form>
+    {inviteOpen && <DuelInviteDialog friend={friend} onClose={() => setInviteOpen(false)} onSent={message => {
+      nearBottom.current = true;
+      setMessages(previous => merge(previous, [message]));
+      setInviteOpen(false);
+      friendsChanged();
+    }}/>}
     {reportOpen && <ChatReportDialog friendshipId={friend.amistad_id} onClose={() => setReportOpen(false)} onReported={() => { setReported(true); setReportOpen(false); friendsChanged(); }}/>}
   </section>;
 }

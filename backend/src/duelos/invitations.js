@@ -1,0 +1,76 @@
+import { randomBytes } from 'node:crypto';
+import { friendship, validId } from '../amistades/service.js';
+import { chooseExercise, fail, lockPlayer, preparationSeconds } from './service.js';
+
+const difficulties = new Map([['facil', 'Fácil'], ['media', 'Media'], ['dificil', 'Difícil']]);
+
+export async function readInvitation(client, id, userId) {
+  if (!validId(id)) fail(400, 'La invitación no es válida.');
+  const { rows: [invitation] } = await client.query(`SELECT * FROM public.estado_invitaciones
+    WHERE id = $1 AND $2 IN (emisor_id, destinatario_id)`, [id, userId]);
+  if (!invitation) fail(404, 'La invitación ya no está disponible.');
+  return invitation;
+}
+
+async function availablePlayers(client, userId, otherId) {
+  const own = await lockPlayer(client, userId);
+  try {
+    const other = await lockPlayer(client, otherId);
+    return [own, other];
+  } catch (error) {
+    // No exponer el código de la sala de otro jugador.
+    if (error.status === 409) fail(409, 'Tu rival está en otra sala o buscando partida.');
+    throw error;
+  }
+}
+
+async function checkPair(client, userId, otherId) {
+  await availablePlayers(client, userId, otherId);
+  const { rowCount } = await client.query(`SELECT 1 FROM public.invitaciones_duelo
+    WHERE least(emisor_id, destinatario_id) = least($1::bigint, $2::bigint)
+      AND greatest(emisor_id, destinatario_id) = greatest($1, $2)
+      AND estado = 'pendiente' AND expira_en > clock_timestamp()`, [userId, otherId]);
+  if (rowCount) fail(409, 'Ya hay un reto pendiente entre los dos.');
+}
+
+export async function challengeFriend(client, userId, { amistadId, dificultad }) {
+  if (!difficulties.has(dificultad)) fail(400, 'Elige una dificultad válida.');
+  const friend = await friendship(client, amistadId, userId);
+  const otherId = friend.solicitante_id === String(userId) ? friend.destinatario_id : friend.solicitante_id;
+  await checkPair(client, userId, otherId);
+  const { rows: [message] } = await client.query(`INSERT INTO public.mensajes_amigos
+    (amistad_id, emisor_id, contenido, clave_cliente) VALUES ($1, $2, $3, gen_random_uuid())
+    RETURNING id, emisor_id, contenido, enviado_en, clave_cliente`,
+  [amistadId, userId, 'Reto a duelo casual · ' + difficulties.get(dificultad)]);
+  const { rows: [invitation] } = await client.query(`INSERT INTO public.invitaciones_duelo
+    (mensaje_id, emisor_id, destinatario_id, dificultad) VALUES ($1, $2, $3, $4) RETURNING id`,
+  [message.id, userId, otherId, dificultad]);
+  return { ...message, invitacion: await readInvitation(client, invitation.id, userId) };
+}
+
+export async function respond(client, userId, id, action) {
+  const invitation = await readInvitation(client, id, userId);
+  const sender = invitation.emisor_id === String(userId);
+  const states = new Map([['aceptar', 'aceptada'], ['rechazar', 'rechazada'], ['cancelar', 'cancelada']]);
+  if (!states.has(action)) fail(400, 'La acción no es válida.');
+  if (sender !== (action === 'cancelar')) fail(403, 'No puedes realizar esa acción.');
+  if (invitation.estado !== 'pendiente') fail(409, 'La invitación ya no está pendiente.');
+
+  let duelId = null;
+  if (action === 'aceptar') {
+    const [guest, host] = await availablePlayers(client, userId, invitation.emisor_id);
+    const exercise = await chooseExercise(client, invitation.dificultad);
+    const code = randomBytes(6).toString('hex').toUpperCase();
+    const { rows: [duel] } = await client.query(`INSERT INTO public.duelos(ejercicio_id, codigo, estado, inicio)
+      VALUES ($1, $2, 'en_curso', clock_timestamp() + $3 * interval '1 second') RETURNING id`,
+    [exercise.id, code, preparationSeconds]);
+    duelId = duel.id;
+    await client.query(`INSERT INTO public.participantes_duelo(duelo_id, usuario_id, puesto, puntos_antes)
+      VALUES ($1, $2, 1, $3), ($1, $4, 2, $5)`, [duelId, invitation.emisor_id, host.puntuacion, userId, guest.puntuacion]);
+  }
+  // Si el chat se eliminó o se agotó el plazo, la transacción revierte también la sala.
+  const { rowCount } = await client.query(`UPDATE public.invitaciones_duelo SET estado = $2, duelo_id = $3
+    WHERE id = $1 AND estado = 'pendiente' AND expira_en > clock_timestamp()`, [id, states.get(action), duelId]);
+  if (!rowCount) fail(409, 'La invitación ya no está disponible.');
+  return readInvitation(client, id, userId);
+}
