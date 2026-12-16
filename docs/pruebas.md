@@ -51,6 +51,7 @@ Se verifican navegación, teclado y retorno del foco, errores recuperables, esta
 - Práctica: acceso tras autenticarse, borradores, distribución, deshacer, envío incorrecto corregido hasta obtener aceptación e historial tras recargar.
 - Perfil: datos, fotos, estadísticas, preferencias, avisos del rival y vuelta al inicio al cambiar de sección o usar Atrás; configuración de dos pasos con QR decodificado con `jsqr`.
 - Duelos: dos navegadores, presentación, conexión en tiempo real, intentos, ganador persistente, cancelación de salas y confirmación al salir por enlaces, Atrás o cerrar sesión.
+- Retos y revancha en `challenges.spec.js`. Dos cuentas envían y aceptan un reto, consultan el resultado, abren el ejercicio en práctica, filtran el historial y entran en otra partida casual.
 - Clasificatorias: dos navegadores, búsqueda recuperada tras recargar, cancelación, emparejamiento automático, rendición, desconexión del navegador rival y desglose de puntos persistente, móvil y tema claro con texto al 200 %.
 
 Las capturas y trazas se guardan en `test-results/`; los informes, en `playwright-report/`. Ambas carpetas están ignoradas por Git. No copies sus archivos a `docs/diseno/` salvo que una captura tenga una finalidad documental concreta.

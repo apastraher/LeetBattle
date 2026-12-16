@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import pg from 'pg';
 import { config } from '../../backend/src/config.js';
 
-test('reto desde el chat con dos cuentas y entrada automática en el duelo', async ({ browser, page, baseURL }, info) => {
+test('reto desde el chat, historial, práctica y revancha entre dos cuentas', async ({ browser, page, baseURL }, info) => {
   test.setTimeout(60000);
   const mobile = await browser.newContext({ baseURL, viewport: { width: 375, height: 900 } });
   const guest = await mobile.newPage();
@@ -35,6 +35,36 @@ test('reto desde el chat con dos cuentas y entrada automática en el duelo', asy
     await guest.getByRole('button', { name: 'Aceptar duelo' }).click();
     for (const target of [guest, page]) await expect(target.locator('.duel-presentation')).toBeVisible({ timeout: 9000 });
     expect(page.url()).toEqual(guest.url());
+    const code = page.url().split('/').at(-1);
+    const end = await guest.request.post(`/api/duelos/${code}/abandonar`, { data: {} });
+    expect(end.status()).toBe(200);
+    const exercise = (await end.json()).duelo.ejercicio_id;
+    await expect(page.getByRole('dialog', { name: 'Has ganado el duelo' })).toBeVisible();
+    await guest.getByRole('dialog').getByRole('link', { name: 'Practicar ejercicio' }).click();
+    await expect(guest).toHaveURL(baseURL + '/ejercicios/' + exercise);
+    await guest.goto('/duelos');
+    await page.getByRole('dialog').getByRole('link', { name: 'Volver a duelos' }).click();
+    for (const target of [page, guest]) {
+      const history = target.getByRole('region', { name: 'Historial de duelos' });
+      await expect(history.locator('tbody')).toContainText(target === page ? 'Victoria' : 'Derrota');
+      await expect(history.locator('tbody')).toContainText('Sin puntos');
+      await expect(history.locator('tbody')).toContainText('Media');
+      await history.getByLabel('Modalidad').selectOption('clasificatoria');
+      await expect(history.getByText('No hay duelos con estos filtros.')).toBeVisible();
+      await history.getByLabel('Modalidad').selectOption('casual');
+      await history.getByRole('combobox', { name: 'Resultado' }).selectOption(target === page ? 'victoria' : 'derrota');
+      await expect(history.getByRole('link', { name: /Ver resumen/ })).toBeVisible();
+      if (target === guest) await target.getByRole('button', { name: 'Cambiar a tema claro' }).click();
+      await history.screenshot({ path: info.outputPath(target === page ? 'historial.png' : 'historial-movil.png') });
+      expect(await history.evaluate(node => node.scrollWidth <= node.clientWidth)).toBe(true);
+    }
+    await page.getByRole('link', { name: /Ver resumen/ }).click();
+    await page.getByRole('button', { name: 'Revancha', exact: true }).click();
+    await expect(page.getByRole('button', { name: 'Cancelar revancha' })).toBeVisible();
+    await guest.getByRole('button', { name: 'Aceptar revancha' }).click();
+    for (const target of [guest, page]) await expect(target.locator('.duel-presentation')).toBeVisible({ timeout: 9000 });
+    expect(page.url()).toEqual(guest.url());
+    expect(page.url()).not.toContain(code);
   } finally {
     await mobile.close();
     await page.close();

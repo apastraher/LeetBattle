@@ -2,7 +2,8 @@ import { Router } from 'express';
 import { randomBytes } from 'node:crypto';
 import { rateLimit } from 'express-rate-limit';
 import { sourceBytes } from '../envios/router.js';
-import { challengeFriend, readInvitation, respond } from './invitations.js';
+import { history } from './history.js';
+import { rematch, rematches, challengeFriend, readInvitation, respond } from './invitations.js';
 import { chooseExercise, transaction, settle, settleInTransaction, readDuel, lockPlayer, validCode, fail, preparationSeconds, finishDuel } from './service.js';
 import { queueState, searchOpponent } from './matchmaking.js';
 
@@ -14,7 +15,17 @@ export function createDuelosRouter({ pool, limit=20 }) {
   router.get('/invitaciones/:id', async (req, res) => {
     res.json({ invitacion: await readInvitation(pool, req.params.id, req.session.userId) });
   });
+  router.get('/revanchas', async (req, res) => {
+    res.json({ revanchas: await rematches(pool, req.session.userId) });
+  });
   router.use(async (_req,_res,next)=>{await settle(pool);next();});
+  router.get('/historial', async (req, res) => {
+    res.json(await history(pool, req.session.userId, req.query));
+  });
+  router.post('/:code/revancha', limiter, async (req, res) => {
+    const invitacion = await transaction(pool, client => rematch(client, req.session.userId, req.params.code));
+    res.status(201).json({ invitacion });
+  });
   router.post('/invitaciones', limiter, async (req, res) => {
     const mensaje = await transaction(pool, client => challengeFriend(client, req.session.userId, req.body || {}));
     res.status(201).json({ mensaje });

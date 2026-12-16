@@ -152,6 +152,9 @@ test('doble desconexión: no hay ganador ni recompensa; nunca hay puntuación ne
   await age(users[0].id,61);await age(users[1].id,61);await settle(pool);
   const final=(await agents[0].get('/api/duelos/'+duel.codigo)).body.duelo;
   assert.equal(final.motivo,'doble_desconexion');assert.equal(final.ganador_id,null);
+  const history = (await agents[0].get('/api/duelos/historial?resultado=sin_ganador').expect(200)).body;
+  assert.equal(history.partidas[0].codigo, duel.codigo);
+  assert.equal(history.partidas[0].puntos, -3);
   assert.equal(await points(0),0);assert.equal(await points(1),0);
 });
 
@@ -183,4 +186,72 @@ test('reinicio de la API concede un nuevo plazo y cancela las búsquedas antigua
   assert.equal((await agents[0].get('/api/duelos/'+duel.codigo)).body.duelo.estado,'en_curso');
   assert.equal((await pool.query('SELECT * FROM public.cola_clasificatoria WHERE usuario_id=$1',[users[2].id])).rows.length,0);
   await agents[0].post(`/api/duelos/${duel.codigo}/abandonar`).send({}).expect(200);
+});
+
+test('historial privado con filtros, puntos reales, rango de partida y revancha solo casual', async () => {
+  const path = '/api/duelos/historial';
+  await request(app).get(path).expect(401);
+  for (const filter of ['pagina=0', 'pagina=1.5', 'modalidad=libre', 'resultado=empate', 'resultado[]=victoria']) {
+    await agents[0].get(path + '?' + filter).expect(400);
+  }
+  const ranked = await match();
+  const url = '/api/duelos/' + ranked.codigo;
+  await agents[1].post(url + '/abandonar').send({}).expect(200);
+  await agents[0].post(url + '/revancha').send({}).expect(409);
+  await score(1, 8500);
+  const win = (await agents[0].get(path + '?modalidad=clasificatoria&resultado=victoria').expect(200)).body.partidas[0];
+  assert.equal(win.codigo, ranked.codigo);
+  assert.equal(win.puntos, 25);
+  assert.equal(win.rival.rango, 'bronce');
+  assert.equal(win.rival.alias, users[1].alias);
+  assert.equal(win.titulo, ranked.ejercicio.titulo);
+  assert.equal(win.duracion, 0);
+  assert.doesNotMatch(JSON.stringify(win), /email|password|biografia|version_seguridad/);
+  const loss = (await agents[1].get(path + '?resultado=derrota').expect(200)).body.partidas[0];
+  assert.equal(loss.puntos, -25);
+  assert.ok(!(await agents[2].get(path)).body.partidas.some(row => row.codigo === ranked.codigo));
+
+  const room = (await agents[0].post('/api/duelos').send({ dificultad: 'media' }).expect(201)).body.duelo;
+  const casual = '/api/duelos/' + room.codigo;
+  const start = () => agents[0].post(casual + '/revancha').send({});
+  await agents[1].post('/api/duelos/unirse').send({ codigo: room.codigo }).expect(200);
+  await start().expect(409);
+  await agents[1].post(casual + '/abandonar').send({}).expect(200);
+  const game = (await agents[0].get(path + '?modalidad=casual&resultado=victoria')).body.partidas[0];
+  assert.equal(game.codigo, room.codigo);
+  assert.equal(game.puntos, null);
+  await agents[2].post(casual + '/revancha').send({}).expect(404);
+  const invite = (await start().expect(201)).body.invitacion;
+  await start().expect(409);
+  assert.equal((await agents[1].get('/api/duelos/revanchas')).body.revanchas[0].origen, room.codigo);
+  assert.equal((await agents[2].get('/api/duelos/revanchas')).body.revanchas.length, 0);
+  const response = await agents[1].post(`/api/duelos/invitaciones/${invite.id}/aceptar`).send({}).expect(200);
+  const next = '/api/duelos/' + response.body.invitacion.codigo;
+  const replay = (await agents[0].get(next).expect(200)).body.duelo;
+  assert.equal(replay.ejercicio.dificultad, 'media');
+  assert.notEqual(replay.ejercicio_id, game.ejercicio_id);
+  assert.equal(replay.modalidad, 'casual');
+  await agents[0].post(next + '/abandonar').send({}).expect(200);
+  assert.equal((await agents[1].get('/api/duelos/revanchas')).body.revanchas.length, 0);
+});
+
+test('el historial pagina después de filtrar y desempata por identificador', async () => {
+  await pool.query(`WITH partidas AS (
+    INSERT INTO public.duelos (codigo, ejercicio_id, estado, inicio, fin)
+    SELECT lpad(upper(to_hex(n)), 12, '0'), (SELECT min(id) FROM public.ejercicios),
+      'finalizado', now() - interval '90 seconds', now()
+    FROM generate_series(1, 11) n RETURNING id
+  )
+  INSERT INTO public.participantes_duelo (duelo_id, usuario_id, puesto, puntos_antes, puntos_despues)
+  SELECT id, jugador, puesto, 1000, 1000 FROM partidas
+  CROSS JOIN (VALUES ($1::bigint, 1), ($2::bigint, 2)) AS jugadores(jugador, puesto)`, [users[2].id, users[3].id]);
+  const path = '/api/duelos/historial?modalidad=casual&pagina=';
+  const first = (await agents[2].get(path + '1').expect(200)).body;
+  const second = (await agents[2].get(path + '2').expect(200)).body;
+  assert.ok(first.hayMas);
+  assert.equal(first.partidas.length, 10);
+  assert.equal(second.hayMas, false);
+  assert.equal(second.partidas.length, 1);
+  assert.equal(first.partidas[0].duracion, 90);
+  assert.equal(new Set([...first.partidas, ...second.partidas].map(game => game.codigo)).size, 11);
 });

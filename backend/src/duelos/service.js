@@ -117,9 +117,9 @@ export async function lockPlayer(client,userId) {
   return user;
 }
 
-export async function chooseExercise(client, difficulty) {
+export async function chooseExercise(client, difficulty, previous = null) {
   const {rows:[exercise]}=await client.query(`SELECT id FROM public.ejercicios e WHERE evaluacion_habilitada AND dificultad=$1
-    AND EXISTS(SELECT 1 FROM public.casos_prueba c WHERE c.ejercicio_id=e.id AND NOT es_ejemplo) ORDER BY random() LIMIT 1`,[difficulty]);
+    AND EXISTS(SELECT 1 FROM public.casos_prueba c WHERE c.ejercicio_id=e.id AND NOT es_ejemplo) ORDER BY (e.id = $2::bigint), random() LIMIT 1`,[difficulty, previous]);
   if(!exercise) fail(409,'No hay ejercicios preparados con esa dificultad.');
   return exercise;
 }

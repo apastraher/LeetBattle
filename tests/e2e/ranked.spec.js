@@ -73,8 +73,11 @@ test('clasificatoria: búsqueda, cancelación, rival automático, recarga y punt
     await pages[0].reload();await expect(pages[0].locator('.duel-outcome')).toContainText('+25 puntos');
     expect((await (await pages[0].request.get('/api/auth/me')).json()).user.puntuacion).toBe(1025);
     await pages[0].getByRole('link',{name:'Volver a duelos',exact:true}).first().click();
-    await expect(pages[0].getByRole('link',{name:code,exact:true})).toBeVisible();
-    await expect(pages[0].getByRole('link',{name:code,exact:true}).locator('..')).toContainText('Clasificatoria');
+    const history = pages[0].getByRole('region', { name: 'Historial de duelos' });
+    await expect(history.getByRole('link', { name: /Ver resumen/ })).toHaveAttribute('href', '/duelos/' + code);
+    await expect(history.locator('tbody')).toContainText('Clasificatoria');
+    await expect(history.locator('tbody')).toContainText('Victoria');
+    await expect(history.locator('tbody')).toContainText('+25 puntos');
     // Dos únicos jugadores plata/diamante: tras la espera se emparejan sin tope de puntos.
     await pool.query('UPDATE public.usuarios SET puntuacion=2000 WHERE id=$1',[users[0].id]);
     await pool.query('UPDATE public.usuarios SET puntuacion=6500 WHERE id=$1',[users[1].id]);

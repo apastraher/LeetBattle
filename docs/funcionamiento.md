@@ -12,7 +12,7 @@
 | `/clasificacion` | Puestos, puntos, rangos y contadores. |
 | `/ayuda` | Guía pública: primer envío Java, veredictos, duelos, puntos, editor y cuenta; admite enlaces a cada sección. |
 | `/amigos` | Solicitudes, amistades, chat privado y retos casuales. |
-| `/duelos` | Crear una sala, unirse y consultar partidas recientes; requiere sesión. |
+| `/duelos` | Crear una sala, unirse y consultar el historial de duelos; requiere sesión. |
 | `/duelos/:codigo` | Espera, presentación, partida y resultado; solo participantes. |
 | `/iniciar-sesion` y `/registro` | Acceso y creación de cuenta. |
 | `/cuenta` | Perfil, estadísticas, seguridad y editor. Las secciones se conservan en `?seccion=`. |
@@ -70,6 +70,12 @@ Cuando entra el segundo jugador comienza una presentación de doce segundos: jug
 Actividad del duelo muestra los intentos y estados de ambos jugadores. Los nuevos envíos y cambios de veredicto generan avisos sin quitar el foco del editor. En Perfil → Editor se pueden desactivar los avisos de envíos del rival; la preferencia se guarda por cuenta y la actividad sigue disponible. Los avisos propios, de conexión y del resultado se conservan. Una solución aceptada que espera envíos anteriores se indica como resultado en revisión.
 
 Al terminar aparece un diálogo con Has ganado el duelo o Has perdido el duelo, ganador, motivo y puntos anteriores y nuevos si es clasificatoria. Cerrarlo deja un resumen permanente y Ver resultado; el aviso cerrado no vuelve a abrirse automáticamente al recargar en esa pestaña. El resultado y sus puntos se guardan una sola vez. Si ambos se desconectan en clasificatoria, se muestra Duelo sin ganador.
+
+### Historial y revancha
+
+El historial de Duelos muestra las partidas terminadas, de diez en diez y con las más recientes primero. Puedes combinar los filtros de modalidad y resultado. Cada fila incluye el alias y la foto actuales del rival, su rango al iniciar esa partida, el ejercicio, la dificultad, la fecha de finalización, la duración y el cambio real de puntos en clasificatorias. Los duelos sin ganador tienen su propio filtro.
+
+**Ver resumen** abre la partida. **Practicar ejercicio** lleva al editor de práctica con su borrador independiente. Al terminar un duelo casual, **Revancha** propone al mismo rival otro duelo sin puntos y de igual dificultad. Se elige otro ejercicio siempre que haya uno disponible. Los dos jugadores pueden ver el aviso en Duelos o en el resultado de una partida casual. Quien recibe la propuesta tiene dos minutos para aceptarla o rechazarla. El emisor puede cancelarla. No se requiere amistad para jugar una revancha.
 
 ### Emparejamiento clasificatorio
 

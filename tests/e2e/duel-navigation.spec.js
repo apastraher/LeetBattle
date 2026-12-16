@@ -20,7 +20,7 @@ test('cancelar elimina la sala; enlaces, Atrás y cerrar sesión confirman la sa
     await expect(pages[0]).toHaveURL('http://127.0.0.1:5173/duelos');
     await expect(otherTab).toHaveURL('http://127.0.0.1:5173/duelos');await otherTab.close();
     expect((await pool.query('SELECT id FROM public.duelos WHERE codigo=$1',[waiting])).rows.length).toBe(0);
-    await expect(pages[0].getByRole('link',{name:waiting})).toHaveCount(0);
+    await expect(pages[0].locator('a[href="/duelos/' + waiting + '"]')).toHaveCount(0);
     const first=await create(pages[0]);await join(pages[1],first);
     const resume=await contexts[0].newPage();await resume.goto('http://127.0.0.1:5173/duelos');await expect(resume).toHaveURL(new RegExp(first+'$'));await resume.close();
     await expect(pages[0].locator('.duel-presentation')).toBeVisible();
