@@ -84,6 +84,9 @@ Todas las rutas requieren sesión. Solo los dos participantes pueden gestionar s
 | GET | `/api/amistades/:id/mensajes` | Últimos cincuenta mensajes en orden cronológico y `hayMas`. `antes=:id` pagina el historial; `despues=:id` recupera nuevos mensajes en orden ascendente. Los dos filtros son excluyentes. |
 | POST | `/api/amistades/:id/mensajes` | Enviar `{ contenido, claveCliente }`. Texto de hasta 2.000 caracteres y UUID del intento, reutilizado al reintentar para evitar duplicados. |
 | POST | `/api/amistades/:id/leidos` | Marcar lectura con `{ hasta }`, ID de un mensaje existente en esa conversación. La lectura solo avanza. |
+| POST | `/api/amistades/:id/reportar` | Reportar una conversación con `{ motivo, detalles }`. Motivo: `acoso`, `spam`, `contenido_inapropiado` u `otro`; detalles opcionales de hasta 1.000 caracteres. Requiere mensajes y una amistad aceptada. HTTP `409` si el usuario ya la reportó. |
+
+El listado de amistades incluye `reportado`, visible únicamente para quien creó ese reporte. La API adjunta los últimos cincuenta mensajes desde PostgreSQL, sin aceptar evidencia aportada por el navegador. Los reportes se almacenan en `reportes_chat` para su consulta administrativa en la base de datos; no existe un panel de moderación ni se envían notificaciones externas.
 
 Las escrituras tienen un límite de sesenta peticiones por minuto y cuenta. El navegador consulta nuevos mensajes cada tres segundos mientras el chat esté visible; la lista se actualiza cada cinco segundos y el contador de la cabecera cada quince. Recuperar mensajes no los marca automáticamente como leídos.
 

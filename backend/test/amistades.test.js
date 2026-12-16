@@ -16,7 +16,7 @@ before(async () => {
     users.push(body.user);
   }
 });
-beforeEach(async () => { await pool.query('DELETE FROM public.amistades'); });
+beforeEach(async () => { await pool.query('DELETE FROM public.reportes_chat'); await pool.query('DELETE FROM public.amistades'); });
 after(async () => { store.close(); await database.close(); });
 async function invite(from = 0, to = 1) {
   return (await agents[from].post('/api/amistades').send({ usuarioId: users[to].id }).expect(201)).body.amistadId;
@@ -145,4 +145,47 @@ test('clasificación de amigos incluye al usuario y amistades aceptadas, conserv
   await agents[0].delete(`/api/amistades/${id}`).send({}).expect(200);
   assert.equal((await agents[0].get('/api/clasificacion?ambito=amigos')).body.total, 1);
   await request(app).get('/api/clasificacion?ambito=amigos').expect(401);
+});
+
+test('reportar exige sesión, amistad aceptada y motivo válido; la evidencia procede del servidor', async () => {
+  const id = await invite();
+  const payload = { motivo: 'spam', detalles: ' Mensajes repetidos. ' };
+  await request(app).post(`/api/amistades/${id}/reportar`).send(payload).expect(401);
+  await agents[0].post(`/api/amistades/${id}/reportar`).send(payload).expect(403);
+  await agents[1].post(`/api/amistades/${id}/aceptar`).send({}).expect(200);
+  await agents[2].post(`/api/amistades/${id}/reportar`).send(payload).expect(404);
+  await agents[0].post(`/api/amistades/${id}/reportar`).send(payload).expect(400);
+  for (const body of [{ motivo: 'falso' }, { motivo: ['spam'] }, { motivo: 'spam', detalles: 'a'.repeat(1001) }, { motivo: 'spam', detalles: '\0' }, { motivo: 'spam', detalles: {} }]) {
+    await agents[0].post(`/api/amistades/${id}/reportar`).send(body).expect(400);
+  }
+  await pool.query(`INSERT INTO public.mensajes_amigos (amistad_id, emisor_id, contenido, clave_cliente)
+    SELECT $1, $2, 'Mensaje ' || n, gen_random_uuid() FROM generate_series(1, 60) n`, [id, users[1].id]);
+  const original = await send(id, 0, 'Respuesta propia');
+  const response = await agents[0].post(`/api/amistades/${id}/reportar`).send({ ...payload, mensajes: [{ contenido: 'Evidencia falsa' }], denunciadoId: users[2].id }).expect(201);
+  assert.deepEqual(response.body, { ok: true });
+  const { rows: [report] } = await pool.query('SELECT * FROM public.reportes_chat WHERE amistad_id = $1', [id]);
+  assert.equal(report.denunciante_id, users[0].id); assert.equal(report.denunciado_id, users[1].id);
+  assert.equal(report.alias_denunciado, users[1].alias); assert.equal(report.motivo, 'spam');
+  assert.equal(report.detalles, 'Mensajes repetidos.'); assert.equal(report.mensajes.length, 50);
+  assert.equal(report.mensajes.at(-1).id, original.id);
+  assert.equal(report.mensajes[0].contenido, 'Mensaje 12');
+  assert.doesNotMatch(JSON.stringify(report.mensajes), /Evidencia falsa|email|password|clave_cliente/);
+  await agents[2].get(`/api/amistades/${id}/reportes`).expect(404);
+  const own = (await agents[0].get('/api/amistades')).body.amistades[0];
+  const other = (await agents[1].get('/api/amistades')).body.amistades[0];
+  assert.equal(own.reportado, true); assert.equal(other.reportado, false);
+  assert.doesNotMatch(JSON.stringify(other), /detalles|motivo|mensajes|denunciante/);
+});
+
+test('reportes concurrentes no se duplican y se conservan al eliminar la amistad', async () => {
+  const id = await connect();
+  await send(id, 1, 'Mensaje reportado');
+  const responses = await Promise.all([0, 1].map(() => agents[0].post(`/api/amistades/${id}/reportar`).send({ motivo: 'acoso' })));
+  assert.deepEqual(responses.map(response => response.status).sort(), [201, 409]);
+  await agents[1].post(`/api/amistades/${id}/reportar`).send({ motivo: 'otro' }).expect(201);
+  await agents[0].delete(`/api/amistades/${id}`).send({}).expect(200);
+  const { rows } = await pool.query('SELECT amistad_id, mensajes FROM public.reportes_chat');
+  assert.equal(rows.length, 2);
+  assert.ok(rows.every(report => report.amistad_id === null && report.mensajes[0].contenido === 'Mensaje reportado'));
+  assert.equal((await pool.query('SELECT count(*)::integer AS total FROM public.mensajes_amigos WHERE amistad_id = $1', [id])).rows[0].total, 0);
 });

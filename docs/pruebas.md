@@ -27,6 +27,8 @@ Las clasificatorias comprueban el emparejamiento concurrente, exclusión de sala
 
 Las amistades usan una base temporal para comprobar solicitudes cruzadas simultáneas, aceptación, rechazo y cancelación, privacidad del chat, reintentos sin duplicados, historial paginado, lecturas sin retroceso, clasificación de amigos y eliminación simultánea con un envío. No modifican las relaciones de desarrollo.
 
+Los reportes comprueban permisos, motivos y longitudes, evidencia obtenida del servidor, límite de cincuenta mensajes, ausencia de duplicados concurrentes y conservación tras eliminar la amistad. En navegador se comprueban el menú con teclado y fuera de foco, reportes con reintento, confirmación de eliminación y cabecera móvil con alias largo y texto ampliado.
+
 ## Navegador
 
 ```powershell

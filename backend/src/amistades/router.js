@@ -35,7 +35,8 @@ export function createAmistadesRouter({ pool, limit = 60 }) {
       (a.solicitante_id = $1) AS enviada, u.id::text, u.alias, u.puntuacion, u.foto_version,
       (SELECT count(*)::integer FROM public.mensajes_amigos m WHERE m.amistad_id = a.id AND m.emisor_id <> $1
         AND m.id > CASE WHEN a.solicitante_id = $1 THEN a.leido_solicitante ELSE a.leido_destinatario END) AS sin_leer,
-      (SELECT max(m.enviado_en) FROM public.mensajes_amigos m WHERE m.amistad_id = a.id) AS ultimo_mensaje
+      (SELECT max(m.enviado_en) FROM public.mensajes_amigos m WHERE m.amistad_id = a.id) AS ultimo_mensaje,
+      EXISTS (SELECT 1 FROM public.reportes_chat r WHERE r.amistad_id = a.id AND r.denunciante_id = $1) AS reportado
       FROM public.amistades a JOIN public.usuarios u
         ON u.id = CASE WHEN a.solicitante_id = $1 THEN a.destinatario_id ELSE a.solicitante_id END
       WHERE a.solicitante_id = $1 OR a.destinatario_id = $1
@@ -99,6 +100,27 @@ export function createAmistadesRouter({ pool, limit = 60 }) {
       return message;
     });
     res.status(201).json({ mensaje: message });
+  });
+
+  router.post('/:id/reportar', async (req, res) => {
+    const { motivo, detalles = '' } = req.body || {};
+    if (!['acoso', 'spam', 'contenido_inapropiado', 'otro'].includes(motivo)
+      || typeof detalles !== 'string' || [...detalles].length > 1000 || detalles.includes('\0')) fail(400, 'Elige un motivo y escribe hasta 1000 caracteres de detalle.');
+    await transaction(pool, async client => {
+      const friend = await friendship(client, req.params.id, req.session.userId);
+      const otherId = String(friend.solicitante_id) === String(req.session.userId) ? friend.destinatario_id : friend.solicitante_id;
+      const { rows: messages } = await client.query(`SELECT m.id::text, m.emisor_id::text, m.contenido, m.enviado_en
+        FROM public.mensajes_amigos m WHERE m.amistad_id = $1 ORDER BY m.id DESC LIMIT 50`, [friend.id]);
+      if (!messages.length) fail(400, 'La conversación no tiene mensajes.');
+      const { rows: [report] } = await client.query(`INSERT INTO public.reportes_chat
+        (denunciante_id, denunciado_id, amistad_id, alias_denunciante, alias_denunciado, motivo, detalles, mensajes)
+        SELECT $1, $2, $3, denunciante.alias, denunciado.alias, $4, $5, $6::jsonb
+        FROM public.usuarios denunciante CROSS JOIN public.usuarios denunciado WHERE denunciante.id = $1 AND denunciado.id = $2
+        ON CONFLICT (denunciante_id, amistad_id) DO NOTHING RETURNING id`,
+      [req.session.userId, otherId, friend.id, motivo, detalles.trim(), JSON.stringify(messages.reverse())]);
+      if (!report) fail(409, 'Ya has reportado esta conversación.');
+    });
+    res.status(201).json({ ok: true });
   });
 
   router.post('/:id/leidos', async (req, res) => {

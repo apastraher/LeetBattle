@@ -123,6 +123,8 @@ Al seleccionar un amigo se abre el chat privado. Los mensajes se guardan en Post
 
 La lista muestra los mensajes sin leer y la cabecera suma mensajes y solicitudes recibidas. La lectura se marca al recuperar los mensajes con el chat visible. En móvil se alterna entre la lista y la conversación con el botón de volver. Eliminar un amigo requiere confirmación y borra la conversación para ambos; se puede volver a solicitar amistad después.
 
+La cabecera del chat agrupa las acciones en un menú de tres puntos: Cerrar chat, Reportar chat y Eliminar amigo. El menú admite teclado, Escape y cierre al pulsar fuera. Reportar abre un formulario de motivo y detalles, que adjunta los últimos cincuenta mensajes y guarda el reporte en la base de datos. No permite reportar una conversación vacía ni repetir el reporte del mismo chat. Los mensajes adjuntos al reporte se conservan aunque se elimine la amistad.
+
 ## Perfil
 
 El perfil permite editar alias, nombre y biografía, cambiar foto, consultar estadísticas y gestionar la [seguridad de la cuenta](seguridad.md). El nombre y la biografía solo se muestran en la cuenta propia; el correo es de solo lectura.
