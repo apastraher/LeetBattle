@@ -97,7 +97,7 @@ export default function AccountPage({ user, onUserChange, onLogout }) {
 
   return <SiteLayout user={user} onLogout={onLogout}>
     <main ref={contentRef} id="contenido" className="account-page" tabIndex={-1}>
-      <div className="catalog-heading"><div><h1>Mi perfil</h1></div><Link className="secondary-button" to="/ejercicios">Seguir practicando <span aria-hidden="true">↗</span></Link></div>
+      <div className="catalog-heading"><h1>Mi perfil</h1></div>
       <div className={`account-layout${section === 'editor' ? ' account-editor-layout' : ''}`}>
         <aside className="account-sidebar">
           <div className="account-identity"><UserAvatar user={user} className="account-avatar" size={64} /><strong>{user.alias}</strong><span>{user.email}</span></div>

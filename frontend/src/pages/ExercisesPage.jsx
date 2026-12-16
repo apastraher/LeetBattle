@@ -5,12 +5,17 @@ import ExerciseDialog, { difficulties } from '../components/ExerciseDialog.jsx';
 import SiteLayout from '../components/SiteLayout.jsx';
 
 const number = new Intl.NumberFormat('es-ES');
+const progressLabels = { resuelto: 'Resuelto', intentado: 'Intentado', sin_intentar: 'Sin intentar' };
+const progressFilters = { por_resolver: 'Por resolver', ...progressLabels };
 const normalize = (value) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('es');
 
 export default function ExercisesPage({ user, onLogout }) {
   const [params, setParams] = useSearchParams();
   const query = params.get('q') || '';
   const difficulty = Object.hasOwn(difficulties, params.get('dificultad')) ? params.get('dificultad') : '';
+  const userId = user?.id;
+  const requestedProgress = params.get('progreso');
+  const progress = userId && Object.hasOwn(progressFilters, requestedProgress) ? requestedProgress : '';
   const [exercises, setExercises] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -35,7 +40,7 @@ export default function ExercisesPage({ user, onLogout }) {
       .catch((err) => { if (!controller.signal.aborted) setError(err.message); })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
-  }, [attempt]);
+  }, [attempt, userId]);
 
   function updateFilter(key, value) {
     const next = new URLSearchParams(params);
@@ -60,6 +65,7 @@ export default function ExercisesPage({ user, onLogout }) {
 
   const search = normalize(query.trim());
   const filtered = exercises.filter((exercise) => (!difficulty || exercise.dificultad === difficulty)
+    && (!progress || (progress === 'por_resolver' ? exercise.estado_personal !== 'resuelto' : exercise.estado_personal === progress))
     && (normalize(exercise.titulo).includes(search) || String(exercise.id) === query.trim()));
 
   return (
@@ -80,6 +86,14 @@ export default function ExercisesPage({ user, onLogout }) {
                 {!loading && !error && <span className="difficulty-count">{number.format(value ? exercises.filter((exercise) => exercise.dificultad === value).length : exercises.length)}</span>}
               </label>)}
             </fieldset>
+            {userId && <div className="catalog-progress-filter field">
+              <label htmlFor="exercise-progress">Mi progreso</label>
+              <select id="exercise-progress" value={progress} disabled={loading || !!error}
+                onChange={event => updateFilter('progreso', event.target.value)}>
+                <option value="">Todos los estados</option>
+                {Object.entries(progressFilters).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+              </select>
+            </div>}
           </aside>
           <section className="catalog-panel" aria-label="Catálogo de ejercicios" aria-busy={loading}>
             <div className="catalog-toolbar">
@@ -97,7 +111,11 @@ export default function ExercisesPage({ user, onLogout }) {
                     <thead><tr><th scope="col">ID</th><th scope="col">Nombre</th><th scope="col">Envíos</th><th scope="col">Correctos</th><th scope="col">Dificultad</th></tr></thead>
                     <tbody>{filtered.map((exercise) => <tr key={exercise.id}>
                       <td className="exercise-id">{exercise.id}</td>
-                      <th scope="row"><button className="exercise-name" onClick={() => openExercise(exercise)}>{exercise.titulo}<span aria-hidden="true">→</span></button></th>
+                      <th scope="row">
+                        <button className="exercise-name" onClick={() => openExercise(exercise)}>{exercise.titulo}<span aria-hidden="true">→</span></button>
+                        {userId && Object.hasOwn(progressLabels, exercise.estado_personal) &&
+                          <span className={`exercise-progress exercise-progress-${exercise.estado_personal}`}>{progressLabels[exercise.estado_personal]}</span>}
+                      </th>
                       <td>{number.format(exercise.envios)}</td>
                       <td>{number.format(exercise.correctos)}</td>
                       <td><span className={`difficulty difficulty-${exercise.dificultad}`}>{difficulties[exercise.dificultad]}</span></td>
@@ -105,8 +123,8 @@ export default function ExercisesPage({ user, onLogout }) {
                   </table>
                 </div>
                   : <div className="catalog-message"><h2>{exercises.length ? 'No hay coincidencias' : 'Todavía no hay ejercicios'}</h2>
-                    {exercises.length > 0 && <p>Prueba con otro nombre o dificultad.</p>}
-                    {(query || difficulty) && <button className="secondary-button" onClick={() => setParams({}, { replace: true })}>Limpiar filtros</button>}
+                    {exercises.length > 0 && <p>Prueba con otro nombre o cambia los filtros.</p>}
+                    {(query || difficulty || progress) && <button className="secondary-button" onClick={() => setParams({}, { replace: true })}>Limpiar filtros</button>}
                   </div>}
             <div className="catalog-footnote">
               <p>Ejercicios adaptados de ¡Acepta el reto! · Dificultad estimada por LeetBattle.</p>

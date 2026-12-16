@@ -3,15 +3,24 @@ import { Router } from 'express';
 export function createEjerciciosRouter({ pool }) {
   const router = Router();
 
-  router.get('/', async (_req, res) => {
+  router.get('/', async (req, res) => {
+    const userId = req.session.userId ?? null;
     const { rows } = await pool.query(`
-      SELECT e.id, e.titulo, e.dificultad,
-             (SELECT count(*)::integer FROM public.envios s WHERE s.ejercicio_id = e.id) AS envios,
-             (SELECT count(*)::integer FROM public.envios s WHERE s.ejercicio_id = e.id AND s.veredicto = 'aceptado') AS correctos
+      SELECT e.id, e.titulo, e.dificultad, s.envios, s.correctos,
+             CASE WHEN s.resuelto THEN 'resuelto'
+                  WHEN s.intentado THEN 'intentado'
+                  ELSE 'sin_intentar' END AS estado_personal
       FROM public.ejercicios e
+      CROSS JOIN LATERAL (
+        SELECT count(*)::integer AS envios,
+               count(*) FILTER (WHERE veredicto = 'aceptado')::integer AS correctos,
+               bool_or(usuario_id = $1 AND veredicto = 'aceptado') AS resuelto,
+               bool_or(usuario_id = $1) AS intentado
+        FROM public.envios WHERE ejercicio_id = e.id
+      ) s
       ORDER BY e.id
-    `);
-    res.json({ ejercicios: rows });
+    `, [userId]);
+    res.json({ ejercicios: userId ? rows : rows.map(({ estado_personal, ...exercise }) => exercise) });
   });
 
   router.get('/reto-diario', async (_req, res) => {

@@ -25,7 +25,7 @@ Todas estas rutas requieren sesión y se limitan a la cuenta propia.
 | GET / POST | `/api/perfil` | Consultar o editar `alias`, `nombre` y `biografia`. |
 | GET | `/api/perfil/avatar` | Foto propia como WebP; `404` si no hay foto. |
 | POST | `/api/perfil/avatar` | Guardar `{ image: "data:image/png;base64,…" }` (también JPEG/WebP) o eliminar con `{ image: null }`. |
-| GET | `/api/perfil/estadisticas` | Estadísticas, veredictos, dificultades, rangos y actividad reciente. |
+| GET | `/api/perfil/estadisticas` | Estadísticas, veredictos, rangos y actividad reciente. En `difficulties`, `total` cuenta ejercicios resueltos y `disponibles` cuenta los del catálogo por dificultad. |
 | POST | `/api/perfil/editor` | Guardar preferencias del editor. |
 | POST | `/api/perfil/password` | `currentPassword`, `password`, `confirmPassword` y `code` si hay dos pasos. |
 | POST | `/api/perfil/2fa/setup` | Crear configuración temporal con `currentPassword`; devuelve `secret` y `qrCode` en PNG como data URL. |
@@ -41,7 +41,7 @@ Las preferencias del editor incluyen `fontSize`, `tabSize`, `lineNumbers`, `line
 | Método | Ruta | Acceso y función |
 |---|---|---|
 | GET | `/api/ejercicios/reto-diario` | Público: último reto publicado y sus ejemplos. |
-| GET | `/api/ejercicios` | Público: catálogo y contadores de envíos y aceptados. |
+| GET | `/api/ejercicios` | Catálogo y contadores públicos. Con sesión, cada ejercicio incluye el `estado_personal` de la cuenta (`resuelto`, `intentado` o `sin_intentar`). |
 | GET | `/api/ejercicios/:id` | Público: enunciado, entrada, salida y ejemplos. |
 | POST | `/api/envios` | Con sesión: guardar `{ ejercicio_id, lenguaje: "java", codigo }` como pendiente y devolver el ID con HTTP `202`. |
 | GET | `/api/envios?ejercicio_id=:id` | Con sesión: últimos veinte envíos propios de práctica, sin publicar el código. |

@@ -25,6 +25,8 @@ La ayuda se abre desde la cabecera y el pie de página. Los resultados del edito
 
 ## Catálogo y reto diario
 
+Con sesión, el catálogo indica si cada ejercicio está resuelto, intentado o sin intentar. Cuenta los envíos de práctica y de duelos. Un aceptado marca el ejercicio como resuelto aunque se vuelva a intentar. El filtro **Mi progreso** se puede combinar con dificultad y búsqueda. **Por resolver** reúne los ejercicios intentados y sin intentar.
+
 La búsqueda por nombre o ID ignora mayúsculas y tildes; los filtros se conservan en la URL. Cada enunciado se consulta dentro de la web e incluye su origen, ejemplos y acceso a Resolver ejercicio. Los contadores se calculan sobre envíos reales.
 
 `retos_diarios` relaciona una fecha con un ejercicio. Se publica el último cuya fecha haya llegado en `Europe/Madrid`, y se mantiene hasta la siguiente publicación. Para programar otro, inserta su fecha y `ejercicio_id` en esa tabla.
@@ -140,7 +142,7 @@ La cabecera del chat agrupa las acciones en un menú de tres puntos: Cerrar chat
 
 El perfil permite editar alias, nombre y biografía, cambiar foto, consultar estadísticas y gestionar la [seguridad de la cuenta](seguridad.md). El nombre y la biografía solo se muestran en la cuenta propia; el correo es de solo lectura.
 
-Las estadísticas cuentan intentos, aceptados, ejercicios distintos resueltos, errores, dificultades y los diez envíos más recientes. La tasa de acierto excluye pendientes y errores internos. Repetir un aceptado aumenta el número de soluciones, pero el ejercicio solo cuenta una vez como resuelto.
+Las estadísticas cuentan intentos, aceptados, ejercicios distintos resueltos, errores, dificultades y los diez envíos más recientes. La tasa de acierto excluye pendientes y errores internos. Repetir un aceptado aumenta el número de soluciones, pero el ejercicio solo cuenta una vez como resuelto. Las barras por dificultad muestran los resueltos sobre el catálogo de cada nivel y enlazan con los ejercicios por resolver.
 
 En Editor se prueban cuatro distribuciones (derecha, izquierda, arriba y abajo), letra de 12–24 px, sangría de 2/4/8 espacios, números de línea, ajuste de líneas largas y sugerencias. El ancho puede variar entre el 30 % y el 70 %, también con teclado. Se conserva lo escrito y el historial de deshacer mientras cambian las opciones.
 

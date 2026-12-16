@@ -135,5 +135,6 @@
 
 @media (max-width:44rem) {
   .profile-stats-grid { grid-template-columns:repeat(auto-fit,minmax(min(7rem,100%),1fr)); }
-  .account-page .catalog-heading { gap:1rem; }
 }
+
+.profile-exercise-progress a { display: inline-flex; align-items: center; min-height: 2.75rem; font-size: .875rem; }

@@ -368,3 +368,42 @@ test('cambiar foto con vista previa, cancelar, guardar, recargar y eliminar; err
     expect(errors).toEqual([]);
   } finally { await clean(user); }
 });
+
+test('progreso personal del perfil al catálogo, con filtros combinados y vista pública', async ({ page }) => {
+  const pool = new pg.Pool(config.database);
+  let user;
+  try {
+    user = await register(page);
+    const { rows: [solved, attempted, untouched] } = await pool.query(
+      "SELECT id, titulo FROM public.ejercicios WHERE dificultad = 'facil' ORDER BY id LIMIT 3");
+    await pool.query(`INSERT INTO public.envios (usuario_id, ejercicio_id, codigo, lenguaje, veredicto)
+      VALUES ($1, $2, 'solución de prueba', 'java', 'aceptado'),
+             ($1, $3, 'solución de prueba', 'java', 'respuesta_incorrecta')`, [user.id, solved.id, attempted.id]);
+    await page.goto('/cuenta?seccion=estadisticas');
+    await expect(page.getByRole('link', { name: /Seguir practicando/ })).toHaveCount(0);
+    await expect(page.getByRole('progressbar', { name: 'Ejercicios resueltos · Fácil' })).toHaveAttribute('value', '1');
+    await page.getByRole('link', { name: 'Ver ejercicios por resolver · Fácil' }).click();
+    await expect(page.getByLabel('Mi progreso')).toHaveValue('por_resolver');
+    const row = exercise => page.getByRole('row').filter({ has: page.getByRole('button', { name: exercise.titulo, exact: true }) });
+    await expect(row(attempted).getByText('Intentado', { exact: true })).toBeVisible();
+    await expect(row(untouched).getByText('Sin intentar', { exact: true })).toBeVisible();
+    await expect(row(solved)).toHaveCount(0);
+    await page.getByLabel('Mi progreso').selectOption('resuelto');
+    await expect(page).toHaveURL(/dificultad=facil&progreso=resuelto/);
+    await page.reload();
+    await expect(row(solved).getByText('Resuelto', { exact: true })).toBeVisible();
+    await expect(row(attempted)).toHaveCount(0);
+
+    await page.setViewportSize({ width: 375, height: 900 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await page.request.post('/api/auth/logout', { data: {} });
+    await page.reload();
+    await expect(row(solved)).toBeVisible();
+    await expect(row(attempted)).toBeVisible();
+    await expect(page.getByLabel('Mi progreso')).toHaveCount(0);
+    await expect(page.locator('.exercise-progress')).toHaveCount(0);
+  } finally {
+    await pool.end();
+    await clean(user);
+  }
+});

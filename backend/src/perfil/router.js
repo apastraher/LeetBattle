@@ -92,8 +92,11 @@ export function createPerfilRouter({ pool, sessionSecret, twoFactorAvailable = t
     const verdicts = (await pool.query('SELECT veredicto, count(*)::int AS total FROM public.envios WHERE usuario_id = $1 GROUP BY veredicto', [id])).rows;
     const recent = (await pool.query(`SELECT e.id, e.ejercicio_id, j.titulo, e.veredicto, e.enviado_en FROM public.envios e
       JOIN public.ejercicios j ON j.id = e.ejercicio_id WHERE e.usuario_id = $1 ORDER BY e.enviado_en DESC, e.id DESC LIMIT 10`, [id])).rows;
-    const difficulties = (await pool.query(`SELECT j.dificultad, count(DISTINCT e.ejercicio_id)::int AS total FROM public.envios e
-      JOIN public.ejercicios j ON j.id = e.ejercicio_id WHERE e.usuario_id = $1 AND e.veredicto = 'aceptado' GROUP BY j.dificultad`, [id])).rows;
+    const difficulties = (await pool.query(`SELECT j.dificultad, count(s.ejercicio_id)::int AS total, count(*)::int AS disponibles
+      FROM public.ejercicios j LEFT JOIN (
+        SELECT DISTINCT ejercicio_id FROM public.envios WHERE usuario_id = $1 AND veredicto = 'aceptado'
+      ) s ON s.ejercicio_id = j.id
+      GROUP BY j.dificultad`, [id])).rows;
     const ranks = (await pool.query('SELECT id, nombre, puntos_minimos FROM public.rangos ORDER BY puntos_minimos')).rows;
     res.json({ totals, verdicts, recent, difficulties, ranks });
   });

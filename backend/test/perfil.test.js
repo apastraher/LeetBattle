@@ -82,16 +82,29 @@ test('preferencias del editor persistentes por cuenta y validadas en servidor', 
 test('estadísticas reales: distingue soluciones, ejercicios únicos, pendientes y errores internos', async () => {
   const { agent, user } = await account();
   const other = await account();
-  const exercise = (await pool.query('SELECT id FROM public.ejercicios ORDER BY id LIMIT 1')).rows[0].id;
+  const [solved, attempted] = (await pool.query('SELECT id, dificultad FROM public.ejercicios ORDER BY id LIMIT 2')).rows;
+  const exercise = solved.id;
   for (const verdict of ['aceptado', 'aceptado', 'respuesta_incorrecta', 'error_compilacion', 'pendiente', 'error_interno']) {
     await pool.query('INSERT INTO public.envios (usuario_id, ejercicio_id, codigo, lenguaje, veredicto) VALUES ($1, $2, $3, $4, $5)', [user.id, exercise, 'codigo privado', 'java', verdict]);
   }
   const { body } = await agent.get('/api/perfil/estadisticas').expect(200);
   assert.deepEqual(body.totals, { envios: 6, aceptados: 2, resueltos: 1, errores: 2, pendientes: 1, errores_internos: 1 });
   assert.equal(body.recent.length, 6);
-  assert.equal(body.difficulties[0].total, 1);
+  const available = (await pool.query('SELECT count(*)::int AS total FROM public.ejercicios WHERE dificultad = $1', [solved.dificultad])).rows[0].total;
+  assert.deepEqual(body.difficulties.find(item => item.dificultad === solved.dificultad),
+    { dificultad: solved.dificultad, total: 1, disponibles: available });
   assert.ok(!JSON.stringify(body).includes('codigo privado'));
   assert.equal((await other.agent.get('/api/perfil/estadisticas')).body.totals.envios, 0);
+
+  await pool.query("INSERT INTO public.envios (usuario_id, ejercicio_id, codigo, lenguaje, veredicto) VALUES ($1, $2, 'codigo privado', 'java', 'respuesta_incorrecta')", [user.id, attempted.id]);
+  const catalog = (await agent.get('/api/ejercicios').expect(200)).body.ejercicios;
+  assert.equal(catalog.find(item => item.id === solved.id).estado_personal, 'resuelto');
+  assert.equal(catalog.find(item => item.id === attempted.id).estado_personal, 'intentado');
+  assert.ok(catalog.some(item => item.estado_personal === 'sin_intentar'));
+  const otherCatalog = (await other.agent.get('/api/ejercicios').expect(200)).body.ejercicios;
+  assert.equal(otherCatalog.find(item => item.id === solved.id).estado_personal, 'sin_intentar');
+  const publicCatalog = await request(app).get('/api/ejercicios').expect(200);
+  assert.doesNotMatch(JSON.stringify(publicCatalog.body), /estado_personal|codigo privado/);
 });
 
 test('cambiar contraseña exige contraseña actual e invalida otras sesiones manteniendo la propia', async () => {

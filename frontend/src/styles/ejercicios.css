@@ -92,3 +92,9 @@
   .exercise-dialog-content { padding: 1.25rem; }
   .exercise-example { grid-template-columns: minmax(0, 1fr); gap: 0; }
 }
+
+.catalog-progress-filter { margin-top: 1.25rem; padding-top: 1rem; border-top: 1px solid color-mix(in srgb, var(--color-texto-secundario) 16%, transparent); }
+.catalog-progress-filter label { font-weight: 600; }
+.catalog-progress-filter select { width: 100%; min-width: 0; min-height: 2.75rem; padding: .5rem .75rem; border: 1px solid color-mix(in srgb, var(--color-texto-secundario) 40%, transparent); border-radius: .375rem; background: var(--color-fondo); color: var(--color-texto); }
+.exercise-progress { display: block; color: var(--color-texto-secundario); font-size: .875rem; font-weight: 400; }
+.exercise-progress-resuelto { color: var(--color-exito); }
