@@ -1,0 +1,44 @@
+/* Paletas y variables de Tailwind */
+
+:root,
+:root[data-tema="oscuro"] {
+  color-scheme: dark;
+  --color-fondo: #0F172A;
+  --color-panel: #1E293B;
+  --color-accion: #2563EB;
+  --color-sobre-accion: #F8FAFC;
+  --color-texto: #F8FAFC;
+  --color-texto-secundario: #CBD5E1;
+  --color-exito: #4ADE80;
+  --color-aviso: #FBBF24;
+  --color-error: #FCA5A5;
+}
+
+:root[data-tema="claro"] {
+  color-scheme: light;
+  --color-fondo: #F8FAFC;
+  --color-panel: #FFFFFF;
+  --color-accion: #2563EB;
+  --color-sobre-accion: #FFFFFF;
+  --color-texto: #0F172A;
+  --color-texto-secundario: #475569;
+  --color-exito: #15803D;
+  --color-aviso: #92400E;
+  --color-error: #B91C1C;
+}
+
+/* Tailwind y los componentes comparten la misma paleta semántica. */
+@theme inline {
+  --color-lb-fondo: var(--color-fondo);
+  --color-lb-panel: var(--color-panel);
+  --color-lb-accion: var(--color-accion);
+  --color-lb-sobre-accion: var(--color-sobre-accion);
+  --color-lb-texto: var(--color-texto);
+  --color-lb-texto-secundario: var(--color-texto-secundario);
+  --color-lb-exito: var(--color-exito);
+  --color-lb-aviso: var(--color-aviso);
+  --color-lb-error: var(--color-error);
+  --font-sans: "Inter", system-ui, sans-serif;
+  --font-heading: "Space Grotesk", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", monospace;
+}

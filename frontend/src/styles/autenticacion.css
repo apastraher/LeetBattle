@@ -1,0 +1,28 @@
+/* Inicio de sesi?n y registro */
+
+.auth-shell { display: flex; flex-direction: column; align-items: center; padding: 2rem 1.5rem 4rem; }
+.brand-header { margin-bottom: 3.25rem; max-width: 100%; }
+.remember-session label { display: flex; align-items: center; gap: .75rem; cursor: pointer; }
+.remember-session input { flex-shrink: 0; width: 1.125rem; height: 1.125rem; accent-color: var(--color-accion); }
+.remember-session .field-hint { margin: .5rem 0 0; }
+
+.auth-panel { width: 100%; max-width: 33.5rem; min-height: 33rem; padding: 3rem 4.75rem; border-radius: .375rem; }
+.auth-panel:focus { outline: none; }
+.auth-form fieldset { display: grid; gap: 1.25rem; min-width: 0; margin: 0; padding: 0; border: 0; }
+
+.recovery-link { display: inline-block; margin-top: 1.125rem; text-align: left; font-size: .875rem; line-height: 1.5; }
+.form-actions { margin-top: 3.5rem; text-align: center; }
+.register-actions { margin-top: 2rem; }
+
+.auth-switch { margin: .875rem 0 0; color: var(--color-texto-secundario); font-size: .875rem; line-height: 1.5; }
+
+.session-loading { text-align: center; margin-top: 10rem; color: var(--color-texto-secundario); }
+
+@media (max-width: 40rem) {
+  .auth-shell { padding: 4.5rem 1rem 2rem; }
+  .brand-header { margin-bottom: 2rem; }
+  .brand { font-size: clamp(1.5rem, 9.6vw, 2.25rem); gap: 1rem; }
+  .auth-panel { padding: 2rem 1.5rem; min-height: auto; }
+  .form-actions { margin-top: 2.5rem; }
+  .register-actions { margin-top: 2rem; }
+}

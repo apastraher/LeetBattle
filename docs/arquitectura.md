@@ -24,7 +24,8 @@ frontend/
   src/components/      Componentes compartidos, editor y componentes de duelos
   src/hooks/           Hooks compartidos
   src/pages/           Pantallas
-  src/styles.css       Paletas, tipografía y estilos adaptables
+  src/styles.css       Punto de entrada de Tailwind y de las hojas de estilos
+  src/styles/          Tema, estilos compartidos y hojas por funcionalidad
 backend/
   src/auth/            Registro, acceso, sesiones y validación
   src/ejercicios/      Catálogo, detalle y reto diario
